@@ -6,13 +6,18 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useRelativeAge, useSystemStatus } from "@/hooks/use-system-status";
 
-const SECTIONS = [
+const SECTIONS: ReadonlyArray<{
+  href: string;
+  label: string;
+  mobileLabel?: string;
+}> = [
   { href: "/", label: "Prizes" },
   { href: "/weekly", label: "Weekly" },
   { href: "/survivor", label: "Survivor" },
   { href: "/playoffs", label: "Playoffs" },
+  { href: "/newsletter", label: "Newsletter", mobileLabel: "News" },
   { href: "/history", label: "History" },
-] as const;
+];
 
 const isActive = (pathname: string | null, href: string) =>
   href === "/" ? pathname === "/" : Boolean(pathname?.startsWith(href));
@@ -102,15 +107,16 @@ function NavDock({ pathname }: { pathname: string | null }) {
             <li key={section.href} className="flex-1">
               <Link
                 href={section.href}
+                aria-label={section.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center gap-1 border-l border-rule transition-colors",
+                  "flex h-14 flex-col items-center justify-center gap-1 border-l border-rule px-1 transition-colors",
                   active ? "bg-ink text-paper" : "text-ink-2",
                 )}
               >
                 <DockGlyph href={section.href} />
-                <span className="meta text-[0.5rem] tracking-[0.1em]">
-                  {section.label}
+                <span className="meta text-[0.5rem] tracking-[0.06em]">
+                  {section.mobileLabel ?? section.label}
                 </span>
               </Link>
             </li>
@@ -156,6 +162,13 @@ function DockGlyph({ href }: { href: string }) {
       return (
         <svg {...shared}>
           <path d="M1.5 3h4v10h-4M9 8h5.5M5.5 8H9V4.5M9 8v3.5" />
+        </svg>
+      );
+    case "/newsletter":
+      return (
+        <svg {...shared}>
+          <rect x="2" y="2" width="12" height="12" />
+          <path d="M4.5 5.5h7M4.5 8.5h4.5M4.5 11h7" />
         </svg>
       );
     default:
