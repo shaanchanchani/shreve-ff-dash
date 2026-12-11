@@ -30,16 +30,16 @@ export function Module({
         className,
       )}
     >
-      <header className="flex items-center justify-between gap-2 border-b border-ink px-2.5 py-1.5">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="meta truncate font-bold text-ink">{title}</h2>
+      <header className="flex flex-wrap items-center justify-between gap-2 bg-iris px-3 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+          <h2 className="meta text-[12px] font-bold text-ink">{title}</h2>
           {qualifier ? (
-            <span className="meta hidden shrink-0 text-ink-3 sm:inline">
+            <span className="meta hidden text-ink-2 sm:inline">
               {qualifier}
             </span>
           ) : null}
         </div>
-        {status ? <div className="shrink-0">{status}</div> : null}
+        {status ? <div className="min-w-0 max-w-full">{status}</div> : null}
       </header>
 
       <div className={cn("min-w-0 flex-1", bodyClassName)}>{children}</div>

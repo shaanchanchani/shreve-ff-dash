@@ -14,10 +14,12 @@ import { cn } from "@/lib/utils";
  * Payout Ledger, Past Champions Watch, and 2026 Trade Log.
  */
 export function MatchupsAndPrizes({
+  section,
   issue,
   selectedRosterId,
   onSelectRoster,
 }: {
+  section: string;
   issue: NewsletterIssue;
   selectedRosterId: number;
   onSelectRoster: (rosterId: number) => void;
@@ -37,13 +39,13 @@ export function MatchupsAndPrizes({
   return (
     <div className="space-y-4">
       {/* WEEK 14 MATCHUP SLATE */}
-      <section id="matchups" className="scroll-mt-24">
+      <section hidden={section !== "#matchups"}>
         <Module
-          title="Week 14 Finale Slate & Lineup Alerts"
+          title="Matchups"
           qualifier={`${issue.tnfKickoff} · Byes: ${issue.byeTeams.join(", ")}`}
           featured
-          status={<Tag variant="alert">3 Bye Starters Flagged</Tag>}
-          note="Every Week 14 matchup is a rematch of Week 1. Tap any team name inside a card to inspect their personalized rooting guide."
+          status={<Tag variant="alert">Bye alerts</Tag>}
+          note="Every matchup repeats Week 1."
         >
           <div className="space-y-3 p-3">
             {/* Active Bye Lineup Alert Strip */}
@@ -68,7 +70,7 @@ export function MatchupsAndPrizes({
             </div>
 
             {/* 7 Matchup Cards */}
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {issue.week14Matchups.map((m) => {
                 const home = teamById.get(m.homeRosterId);
                 const away = teamById.get(m.awayRosterId);
@@ -83,7 +85,7 @@ export function MatchupsAndPrizes({
                     className={cn(
                       "flex flex-col justify-between border p-3",
                       involvesSelected
-                        ? "border-2 border-signal-ink bg-paper-2/70"
+                        ? "border-signal-ink bg-paper-2/70"
                         : "border-rule bg-paper",
                     )}
                   >
@@ -99,7 +101,7 @@ export function MatchupsAndPrizes({
                         <span className="meta text-ink-3">{m.allTimeH2H}</span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                         {[home, away].map((tm) => (
                           <button
                             key={tm.rosterId}
@@ -118,7 +120,7 @@ export function MatchupsAndPrizes({
                               size="sm"
                             />
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-semibold text-ink">
+                              <p className="text-xs font-semibold text-ink">
                                 #{tm.seed} {tm.teamName}
                               </p>
                               <p className="num text-[0.6875rem] text-ink-2">
@@ -141,7 +143,7 @@ export function MatchupsAndPrizes({
                       </p>
                       {m.tnfPlayers.length > 0 ? (
                         <p className="text-signal-ink">
-                          <span className="meta">TNF Tonight:</span>{" "}
+                          <span className="meta">Thursday</span>{" "}
                           {m.tnfPlayers.join("; ")}
                         </p>
                       ) : null}
@@ -162,16 +164,14 @@ export function MatchupsAndPrizes({
 
       {/* SIDE PRIZES, SURVIVOR, UNLUCKY & PAYOUTS */}
       <section
-        id="prizes"
-        className="grid gap-4 scroll-mt-24 lg:grid-cols-12"
+        hidden={section !== "#prizes"}
+        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
       >
         {/* Survivor Finale + Season High */}
         <div className="space-y-4 lg:col-span-6">
           <Module
-            title="Survivor Pool — Final Winner"
-            qualifier="Week 13 Finale · $10"
+            title="Survivor"
             featured
-            status={<Tag variant="settled">Mike Wins</Tag>}
             note="Thieneman Square went from Season High (181.02) in W12 to 72.82 in W13, handing Mike the Survivor crown despite Mike’s 97.52 loss."
           >
             <div className="space-y-3 p-3">
@@ -185,7 +185,7 @@ export function MatchupsAndPrizes({
                     />
                     <div>
                       <p className="meta text-positive-ink">
-                        Last Team Standing (14/14)
+                        Winner
                       </p>
                       <p className="text-base font-bold text-ink">
                         {survivorWinner.teamName}{" "}
@@ -218,7 +218,7 @@ export function MatchupsAndPrizes({
                         {entry.score.toFixed(2)}
                       </span>
                     </div>
-                    <p className="truncate font-medium text-ink-2 line-through decoration-danger-ink/50">
+                    <p className="font-medium text-ink-2 line-through decoration-danger-ink/50">
                       {entry.teamName}
                     </p>
                   </div>
@@ -229,15 +229,14 @@ export function MatchupsAndPrizes({
 
           {/* Season High + Past Champs + Trades */}
           <Module
-            title="Season High ($25) & League Lore"
+            title="Season high"
             qualifier={`${issue.seasonHigh.holdPct}% Hold Odds`}
-            status={<Tag variant="settled">181.02 · Wk 12</Tag>}
           >
             <div className="space-y-3 p-3">
               <div className="border border-gold bg-paper-2 p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <div>
-                    <p className="meta text-ink-3">Week 12 Explosion</p>
+                    <p className="meta text-ink-3">Week 12</p>
                     <p className="text-sm font-bold text-ink">
                       {issue.seasonHigh.teamName} ({issue.seasonHigh.ownerName})
                     </p>
@@ -246,7 +245,7 @@ export function MatchupsAndPrizes({
                     {issue.seasonHigh.score.toFixed(2)}
                   </p>
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
+                <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
                   {issue.seasonHigh.topPlayers.map((pl) => (
                     <div
                       key={pl.name}
@@ -307,7 +306,7 @@ export function MatchupsAndPrizes({
         {/* Unlucky Award Race + Payout Ledger */}
         <div className="space-y-4 lg:col-span-6">
           <Module
-            title="Unlucky Award Watch ($10)"
+            title="Unlucky · $10"
             qualifier="Most Points Against · Wide Open"
             status={<Tag variant="alert">3-Way Finish</Tag>}
             note="Even though Extra Chromahomes leads by 13.98 PA, (Josh) Block Party faces red-hot bvelasco24 (123.7 avg) and is the 37.1% favorite to steal it in Week 14."
@@ -334,7 +333,7 @@ export function MatchupsAndPrizes({
                           label={entry.team.teamName}
                           size="xs"
                         />
-                        <span className="truncate text-xs font-semibold text-ink">
+                        <span className="text-xs font-semibold text-ink">
                           {entry.team.teamName}
                         </span>
                       </div>
@@ -370,14 +369,14 @@ export function MatchupsAndPrizes({
           </Module>
 
           <Module
-            title="Money Ledger So Far"
+            title="Winnings"
             qualifier={`$${issue.payoutSummary.decidedTotal} / $${issue.payoutSummary.trackedTotal} Tracked`}
             status={
               <Tag variant="money">
                 ${issue.payoutSummary.expectedDues} Expected Dues
               </Tag>
             }
-            note={`${issue.payoutSummary.longestTdNote} Remaining $${issue.payoutSummary.pendingAllocation} dues allocation (e.g. 2nd/3rd/Busted) is still pending confirmation.`}
+            note={`$${issue.payoutSummary.pendingAllocation} of expected dues remains unallocated. Longest touchdowns count through Week 17.`}
           >
             <div className="divide-y divide-rule-2">
               {issue.payoutSummary.settledRows.map((row) => (

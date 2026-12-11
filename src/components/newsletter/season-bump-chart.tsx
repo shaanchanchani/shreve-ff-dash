@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Module } from "@/components/ui/module";
-import { Tag } from "@/components/ui/tag";
 import type { NewsletterTeam } from "@/data/newsletter-2026-w14";
 import { cn } from "@/lib/utils";
 
@@ -87,9 +86,8 @@ export function SeasonBumpChart({
 
   return (
     <Module
-      title="13-Week Standings Rollercoaster"
+      title="Rank by week"
       qualifier="Ranks W1 → W13"
-      status={<Tag variant="open">Tap Any Line</Tag>}
       note="Zach started 0–2 (#13) in Week 1 before 16 straight wins put him at #1 from Week 7 on. Oscar climbed from #11 in W6 to #3 in W12 before Week 13’s 0.06-pt drop."
     >
       <div className="space-y-3 p-3">
@@ -112,13 +110,13 @@ export function SeasonBumpChart({
               </button>
             ))}
           </div>
-          <span className="meta text-ink-3">Highlighted: {highlighted.shortName}</span>
+
         </div>
 
         {/* SVG Bump Chart */}
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full select-none overflow-visible"
+          className="mx-auto max-w-2xl w-full select-none"
           role="img"
           aria-label="13-week standings rank trajectories"
         >
@@ -266,28 +264,6 @@ export function SeasonBumpChart({
             );
           })}
         </svg>
-
-        {/* Scrollable Team Selector Strip */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-rail">
-          {chartTeams.map((team) => {
-            const isSelected = team.rosterId === highlighted.rosterId;
-            return (
-              <button
-                key={team.rosterId}
-                type="button"
-                onClick={() => onSelectRoster(team.rosterId)}
-                className={cn(
-                  "min-h-[36px] shrink-0 border px-2 py-1 text-xs",
-                  isSelected
-                    ? "border-signal-ink bg-signal text-paper font-medium"
-                    : "border-rule bg-paper text-ink-2 hover:border-ink",
-                )}
-              >
-                #{team.seed} {team.shortName}
-              </button>
-            );
-          })}
-        </div>
 
         {/* Highlighted Season Arc Card */}
         <div className="flex flex-wrap items-center justify-between gap-2 border border-ink bg-paper-2 px-3 py-2 text-xs">

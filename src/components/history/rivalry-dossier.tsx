@@ -101,7 +101,7 @@ export function RivalryDossier({
 
       {series && series.games > 0 && primaryOwner ? (
         <>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch divide-x divide-rule border-b border-rule">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch divide-x divide-rule border-b border-rule">
             <Dossier
               owner={primaryOwner}
               logoSeason={logoSeason}
@@ -138,7 +138,7 @@ export function RivalryDossier({
                   Wk
                 </th>
                 <th className="meta px-1.5 py-1 text-[8px] text-ink-3">Opp</th>
-                <th className="meta w-[92px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[116px]">
+                <th className="meta w-[100px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[116px]">
                   Score
                 </th>
                 <th className="meta w-[38px] py-1 pl-1 pr-2.5 text-right text-[8px] text-ink-3 sm:w-[52px]">
@@ -155,15 +155,15 @@ export function RivalryDossier({
                   <td className="num whitespace-nowrap py-1.5 pl-2.5 pr-1 text-[10.5px] text-ink-3">
                     {String(meeting.seasonId).slice(-2)}·W{meeting.week}
                     {meeting.postseason ? (
-                      <span className="ml-1 text-[8.5px] font-bold text-signal-ink">
+                      <span className="block text-[8.5px] font-bold text-signal-ink sm:ml-1 sm:inline">
                         PO
                       </span>
                     ) : null}
                   </td>
-                  <td className="min-w-0 truncate px-1.5 py-1.5 text-[12px] font-medium">
+                  <td className="min-w-0 [overflow-wrap:anywhere] px-1.5 py-1.5 text-[12px] font-medium">
                     {meeting.opponentName}
                   </td>
-                  <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[11.5px]">
+                  <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[10.5px] sm:text-[11.5px]">
                     <span className="font-bold">
                       {meeting.forScore.toFixed(1)}
                     </span>
@@ -242,7 +242,7 @@ function Dossier({
           label={owner.ownerName}
           size="xs"
         />
-        <span className="truncate text-xs font-bold leading-tight">
+        <span className="[overflow-wrap:anywhere] text-xs font-bold leading-tight">
           {owner.ownerName}
         </span>
       </div>

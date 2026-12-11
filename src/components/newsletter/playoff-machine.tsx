@@ -76,27 +76,26 @@ export function PlayoffMachine({
 
   return (
     <Module
-      title="Interactive Playoff Machine"
-      qualifier="Week 14 Scenario Builder"
+      title="Playoff machine"
       featured
       status={
         <Tag variant={result.isValidMedianCount ? "settled" : "alert"}>
           {result.medianCount}/7 Median Picks
         </Tag>
       }
-      note="Tap a preset or pick your own 7 H2H winners and 7 teams above the Week 14 median. Ties break by projected Points For."
+      note="Projected points break ties."
     >
       <div className="space-y-4 p-3">
-        {/* Preset Pill Rail */}
+
         <div>
-          <p className="meta mb-1.5 text-ink-3">Quick Scenarios</p>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-rail">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {PLAYOFF_MACHINE_PRESETS.map((preset) => {
               const isSelected = activePresetId === preset.id;
               return (
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => applyPreset(preset)}
                   className={cn(
                     "min-h-[40px] shrink-0 border px-3 py-1.5 text-xs font-medium transition-colors",
@@ -109,13 +108,6 @@ export function PlayoffMachine({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => applyPreset(PLAYOFF_MACHINE_PRESETS[0])}
-              className="min-h-[40px] shrink-0 border border-rule bg-paper-2 px-3 py-1.5 text-xs text-ink-2 hover:border-ink hover:text-ink"
-            >
-              Reset
-            </button>
           </div>
           {activePreset ? (
             <p className="mt-1.5 text-xs text-ink-2">{activePreset.tagline}</p>
@@ -123,12 +115,12 @@ export function PlayoffMachine({
         </div>
 
         {/* Interactive Matchup Controls + Projected Bracket */}
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Left: 7 Matchups with H2H + MED toggles */}
           <div className="space-y-2 lg:col-span-7">
             <div className="flex items-center justify-between">
               <p className="meta text-ink-3">
-                1. Tap H2H Winner &amp; Toggle +MED (7 Teams)
+                Pick winners and seven above median
               </p>
               {!result.isValidMedianCount ? (
                 <span className="meta text-danger-ink">
@@ -156,7 +148,7 @@ export function PlayoffMachine({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                       {[home, away].map((team) => {
                         const isH2HWin = winnerId === team.rosterId;
                         const isMedWin = medianSet.has(team.rosterId);
@@ -167,6 +159,7 @@ export function PlayoffMachine({
                           >
                             <button
                               type="button"
+                              aria-pressed={isH2HWin}
                               onClick={() => setH2H(m.id, team.rosterId)}
                               className={cn(
                                 "flex min-h-[42px] min-w-0 flex-1 items-center gap-2 border px-2 py-1 text-left transition-colors",
@@ -183,7 +176,7 @@ export function PlayoffMachine({
                                 label={team.teamName}
                                 size="xs"
                               />
-                              <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                              <span className="min-w-0 flex-1 text-xs font-medium">
                                 {team.teamName}
                               </span>
                               {isH2HWin ? (
@@ -196,11 +189,12 @@ export function PlayoffMachine({
                             <button
                               type="button"
                               onClick={() => toggleMedian(team.rosterId)}
+                              aria-label={`${team.teamName} above median`}
                               aria-pressed={isMedWin}
                               className={cn(
                                 "meta min-h-[42px] shrink-0 border px-2 text-[0.5625rem] transition-colors",
                                 isMedWin
-                                  ? "border-positive-ink bg-positive text-paper font-bold"
+                                  ? "border-positive-ink bg-positive-ink text-paper font-bold"
                                   : "border-rule bg-paper text-ink-3 hover:border-ink hover:text-ink",
                               )}
                             >
@@ -235,7 +229,7 @@ export function PlayoffMachine({
                       <p className="meta text-signal-ink">
                         #{row.newSeed} First-Round Bye
                       </p>
-                      <p className="truncate font-semibold text-ink">
+                      <p className="font-semibold text-ink">
                         {row.team.teamName}
                       </p>
                       <p className="num text-[0.6875rem] text-ink-2">
@@ -256,14 +250,14 @@ export function PlayoffMachine({
                   >
                     <p className="meta mb-1 text-ink-3">{qf.label}</p>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium text-ink">
+                      <span className="min-w-0 font-medium text-ink">
                         #{qf.pair[0].newSeed} {qf.pair[0].team.teamName}{" "}
                         <span className="num text-ink-3">
                           ({qf.pair[0].finalWins}–{qf.pair[0].finalLosses})
                         </span>
                       </span>
                       <span className="meta text-ink-3">vs</span>
-                      <span className="truncate text-right font-medium text-ink">
+                      <span className="min-w-0 text-right font-medium text-ink">
                         #{qf.pair[1].newSeed} {qf.pair[1].team.teamName}{" "}
                         <span className="num text-ink-3">
                           ({qf.pair[1].finalWins}–{qf.pair[1].finalLosses})
@@ -275,7 +269,7 @@ export function PlayoffMachine({
 
                 <div className="flex items-center justify-between border border-dashed border-danger-ink/50 px-2.5 py-1.5 text-xs">
                   <span className="meta text-danger-ink">First Team Out</span>
-                  <span className="truncate font-medium text-ink">
+                  <span className="min-w-0 font-medium text-ink">
                     #{result.bracket.firstOut.newSeed}{" "}
                     {result.bracket.firstOut.team.teamName} (
                     {result.bracket.firstOut.finalWins}–
@@ -324,7 +318,7 @@ export function PlayoffMachine({
                               ? `▼${Math.abs(row.seedDelta)}`
                               : "—"}
                         </span>
-                        <span className="truncate font-medium text-ink">
+                        <span className="min-w-0 font-medium text-ink">
                           {row.team.teamName}
                         </span>
                       </div>

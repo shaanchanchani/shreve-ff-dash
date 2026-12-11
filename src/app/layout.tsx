@@ -3,7 +3,6 @@ import { JetBrains_Mono, Space_Grotesk, Syne } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ConvexClientProvider } from "./convex-client-provider";
-import { UiModeProvider } from "@/components/shell/ui-mode-context";
 import { SiteChrome } from "@/components/shell/site-chrome";
 
 /* Three intentional voices: Syne for sculptural wordmarks/records,
@@ -40,7 +39,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f1f0e9",
+  themeColor: "#101114",
+  viewportFit: "cover",
   colorScheme: "light",
 };
 
@@ -55,20 +55,19 @@ export default function RootLayout({
       className={`${display.variable} ${sans.variable} ${mono.variable}`}
     >
       <head>
-        {process.env.NODE_ENV === "development" && (
-          <Script
-            src="//unpkg.com/react-grab/dist/index.global.js"
-            crossOrigin="anonymous"
-            strategy="beforeInteractive"
-            data-enabled="true"
-          />
-        )}
+        {process.env.NODE_ENV === "development" &&
+          process.env.ENABLE_REACT_GRAB === "1" && (
+            <Script
+              src="//unpkg.com/react-grab/dist/index.global.js"
+              crossOrigin="anonymous"
+              strategy="beforeInteractive"
+              data-enabled="true"
+            />
+          )}
       </head>
       <body className="antialiased">
         <ConvexClientProvider>
-          <UiModeProvider>
-            <SiteChrome>{children}</SiteChrome>
-          </UiModeProvider>
+          <SiteChrome>{children}</SiteChrome>
         </ConvexClientProvider>
       </body>
     </html>

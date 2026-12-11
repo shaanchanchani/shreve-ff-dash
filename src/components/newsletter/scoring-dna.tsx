@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Module } from "@/components/ui/module";
-import { Tag } from "@/components/ui/tag";
 import type { NewsletterIssue } from "@/data/newsletter-2026-w14";
 import { getTeamScoringSummary } from "@/lib/newsletter-model";
 import { cn } from "@/lib/utils";
@@ -63,10 +62,9 @@ export function ScoringDna({
 
   return (
     <Module
-      title="Weekly Scoring DNA & Ceiling"
+      title="Scoring range"
       qualifier="Weeks 1–13 Heatmap & Range"
-      status={<Tag variant="settled">Eff % + Volatility</Tag>}
-      note="Tap any team row to view all 13 weekly scores vs. the league median. Gold-framed tiles mark $10 Weekly High wins; Eff% = Points For / Max Possible Points For."
+      note="Efficiency measures points scored as a percentage of the best possible lineup."
     >
       <div className="space-y-3 p-3">
         {/* Controls */}
@@ -166,7 +164,7 @@ export function ScoringDna({
                 </div>
 
                 {/* 13-week heatstrip + Range Dumbbell */}
-                <div className="mt-1.5 grid items-center gap-3 sm:grid-cols-12">
+                <div className="mt-1.5 grid grid-cols-1 items-center gap-3 sm:grid-cols-12">
                   {/* 13 tiles */}
                   <div className="grid grid-cols-[repeat(13,minmax(0,1fr))] gap-1 sm:col-span-7">
                     {team.weeklyScores.map((score, wIdx) => {

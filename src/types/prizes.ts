@@ -37,6 +37,7 @@ export interface UnluckyTeam {
 }
 
 export interface TeamStanding {
+  seasonEntryId?: string;
   teamName: string;
   wins: number;
   losses: number;
@@ -54,6 +55,8 @@ export interface TouchdownData {
   yards: number;
   week: number;
   fantasy_owner?: string;
+  firstOwner?: string;
+  tied?: { player: string; week: number; owner?: string }[];
   player_id?: number;
 }
 
@@ -90,6 +93,10 @@ export interface PlayoffResult {
 }
 
 export interface LiveWeek {
+  matchups?: {
+    id: string;
+    teams: { teamName: string; score: number; logoURL?: string; seasonEntryId: string }[];
+  }[];
   number: number;
   topScore: { teamName: string; score: number; logoURL?: string } | null;
 }

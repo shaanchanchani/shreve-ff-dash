@@ -5,8 +5,7 @@ materialized Convex data. ESPN remains the historical source through 2025;
 Sleeper becomes the authoritative provider in 2026 without changing the UI's
 data model.
 
-- Isolated Convex-backed deployment: https://shreve-ff-dash-convex.vercel.app
-- Convex production deployment: `small-owl-897`
+- Live dashboard at [shreveff.xyz](https://www.shreveff.xyz/)
 - Domain model and invariants: [CONTEXT.md](./CONTEXT.md)
 
 ## Architecture
@@ -18,8 +17,8 @@ length, playoff teams and byes, League Median behavior, roster slots, and point
 rules—and advance the Season Lifecycle monotonically from planned through
 complete.
 Calculations materialize small dashboard snapshots and one history snapshot per
-season. The browser subscribes only to those warm read models; it never waits on
-a provider API.
+season. The browser subscribes to those snapshots so the board can render
+while additional statistics load.
 
 ```text
 ESPN (2022-2025) ─┐
@@ -31,10 +30,11 @@ Sleeper (2026+) ──┘                         │
                                               Next.js + Convex subscriptions
 ```
 
-The old Next.js ESPN and history routes remain temporarily as rollback and
-parity references. The legacy Python longest-touchdown implementation remains
-in source control, but Vercel does not package it; Convex refreshes and stores
-that result in the background.
+The Next.js season report supplements these snapshots with finalized Sleeper
+scores and the longest touchdowns by starters when the touchdown snapshot is
+missing. It revalidates every 30 minutes. Score corrections require matching
+regular-season weeks and a complete set of season entries. The report never
+writes to Convex.
 
 ## Local development
 
@@ -55,6 +55,12 @@ NEXT_PUBLIC_CONVEX_SITE_URL=https://<dev-deployment>.convex.site
 NEXT_PUBLIC_CURRENT_SEASON=2025
 ```
 
+For Sleeper seasons, optionally set the server-only `SLEEPER_PRIZES` environment
+variable to a JSON object with numeric `season`, string `league` and an `entries`
+object mapping roster IDs to canonical season entry IDs. Verify the mapping for
+each new season. Keep it out of public environment variables and source control.
+Without this setting the dashboard uses only its Convex snapshots.
+
 The ESPN importer additionally expects `ESPN_S2`, `ESPN_SWID`, and
 `ESPN_LEAGUE_ID` in the Convex deployment environment. Do not commit provider
 credentials to `.env.local` or source control.
@@ -62,6 +68,7 @@ credentials to `.env.local` or source control.
 ## Verification
 
 ```bash
+npm test
 npm run typecheck
 npm run lint
 npm run build

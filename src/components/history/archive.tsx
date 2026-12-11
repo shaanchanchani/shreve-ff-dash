@@ -7,7 +7,6 @@ import { useLeagueHistorySummary } from "@/hooks/use-league-history";
 import { Module } from "@/components/ui/module";
 import { Notice } from "@/components/ui/notice";
 import { EntryMark } from "@/components/common/entry-mark";
-import { TopSeamBezier } from "@/components/common/lore-bits";
 import { ReceiptDrawer } from "@/components/common/receipt-drawer";
 import { ModuleSkeleton } from "@/components/dashboard/skeletons";
 import { CHAMPION_LORE } from "@/data/league-lore";
@@ -45,7 +44,6 @@ const WaiverSection = dynamic(
 
 type SeasonFilter = "all" | number;
 type HistorySubView = "archive" | "h2h" | "waivers";
-type SpecimenMode = "editorial" | "raw" | "scan" | "wire";
 
 export function Archive() {
   const { data, error, isLoading } = useLeagueHistorySummary();
@@ -55,8 +53,6 @@ export function Archive() {
   const [inspectedOwner, setInspectedOwner] = useState<string | null>(null);
   const [inspectedChamp, setInspectedChamp] = useState<string | null>(null);
   const [recordsOpen, setRecordsOpen] = useState(false);
-  const [specimensOpen, setSpecimensOpen] = useState(true);
-  const [specMode, setSpecMode] = useState<SpecimenMode>("editorial");
 
   const postseasonStarts = useMemo(
     () => derivePostseasonStart(data?.matchups ?? []),
@@ -121,10 +117,9 @@ export function Archive() {
 
   return (
     <div className="relative space-y-2.5">
-      <TopSeamBezier />
 
       {/* Single compact control bar: Season + Scope + 3 sub-view tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-ink bg-paper-0 px-2.5 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-iris px-2.5 py-2">
         <div className="flex flex-wrap items-center gap-1">
           <label htmlFor="hist-season" className="sr-only">
             Season
@@ -135,9 +130,9 @@ export function Archive() {
             onChange={(e) =>
               setSeason(e.target.value === "all" ? "all" : Number(e.target.value))
             }
-            className="num h-7 border border-ink bg-paper px-1.5 text-[10px] font-bold text-ink"
+            className="num h-9 border border-ink bg-paper px-1.5 text-[10px] font-bold text-ink"
           >
-            <option value="all">ALL ({seasonIds.length} YRS)</option>
+            <option value="all">All years</option>
             {seasonIds.map((id) => (
               <option key={id} value={String(id)}>
                 {id}
@@ -148,13 +143,13 @@ export function Archive() {
           <div
             role="group"
             aria-label="Game scope"
-            className="inline-flex h-7 border border-ink bg-paper"
+            className="inline-flex h-9 border border-ink bg-paper"
           >
             {(
               [
-                ["all", "ALL"],
-                ["regular", "REG"],
-                ["postseason", "PO"],
+                ["all", "All"],
+                ["regular", "Regular"],
+                ["postseason", "Playoffs"],
               ] as const
             ).map(([val, lbl]) => (
               <button
@@ -178,13 +173,13 @@ export function Archive() {
         <div
           role="group"
           aria-label="History view"
-          className="inline-flex h-7 border border-ink bg-paper"
+          className="inline-flex h-9 border border-ink bg-paper"
         >
           {(
             [
-              ["archive", "ARCHIVE"],
-              ["h2h", "H2H"],
-              ["waivers", "WAIVERS"],
+              ["archive", "Archive"],
+              ["h2h", "Head to head"],
+              ["waivers", "Waivers"],
             ] as const
           ).map(([val, lbl]) => (
             <button
@@ -193,7 +188,7 @@ export function Archive() {
               aria-pressed={subView === val}
               onClick={() => setSubView(val)}
               className={cn(
-                "num cursor-pointer px-2.5 text-[9px] font-bold border-l first:border-l-0 border-ink",
+                "num cursor-pointer px-2 text-[10px] font-bold border-l first:border-l-0 border-ink",
                 subView === val
                   ? "bg-obsidian text-paper"
                   : "text-ink-2 hover:bg-paper-2",
@@ -239,7 +234,7 @@ export function Archive() {
                         : "text-ink-2",
                     )}
                   >
-                    {champ.year} {"//"} {champ.mode}
+                    {champ.year} champion
                   </div>
                   <div className="mt-1 flex items-center gap-1.5">
                     <EntryMark
@@ -249,7 +244,7 @@ export function Archive() {
                     />
                     <span
                       className={cn(
-                        "truncate text-[12px] font-bold",
+                        "min-w-0 text-[12px] font-bold",
                         champ.tier === "pcb" ? "pcb-ink text-paper" : "text-ink",
                       )}
                     >
@@ -258,7 +253,7 @@ export function Archive() {
                   </div>
                     <div
                       className={cn(
-                        "num mt-1 truncate text-[9px]",
+                        "num mt-1 text-[10px]",
                         champ.tier === "pcb"
                           ? "pcb-muted text-paper/85"
                           : "text-ink-2",
@@ -281,8 +276,7 @@ export function Archive() {
 
           {/* All-time Win % Table (shows PPG cleanly on mobile too) */}
           <Module
-            title="All-time record"
-            qualifier={`${ledger.length} owners · Tap row for quote`}
+            title={season === "all" ? "All-time record" : `${season} record`}
             featured
           >
             {ledger.length === 0 ? (
@@ -327,21 +321,21 @@ export function Archive() {
                             {String(index + 1).padStart(2, "0")}
                           </td>
                           <td className="min-w-0 px-1.5 py-1.5">
-                            <div className="flex min-w-0 items-center gap-1.5">
+                            <button type="button" aria-expanded={open} className="flex min-h-7 w-full min-w-0 items-center text-left gap-1.5">
                               <EntryMark
                                 logoURL={row.logoURL}
                                 label={row.ownerName}
                                 size="xs"
                               />
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[12px] font-semibold leading-tight">
+                              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                <span className="block text-[12px] font-semibold leading-tight">
                                   {row.ownerName}
                                 </span>
                                 <span className="num block truncate text-[8.5px] text-ink-3">
                                   {row.latestTeamName} · {row.seasonsParticipated}S
                                 </span>
                               </span>
-                            </div>
+                            </button>
                           </td>
                           <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[11.5px]">
                             {row.wins}-{row.losses}
@@ -411,107 +405,15 @@ export function Archive() {
             ) : null}
           </section>
 
-          {/* Collapsible Specimen Archive // Zach Noller */}
-          <section className="lore-block border border-ink bg-obsidian text-paper">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
-              <button
-                type="button"
-                onClick={() => setSpecimensOpen((prev) => !prev)}
-                aria-expanded={specimensOpen}
-                className="meta cursor-pointer font-bold text-paper"
-              >
-                SPECIMEN ARCHIVE // ZACH NOLLER (#1) {specimensOpen ? "▾" : "▸"}
-              </button>
-              {specimensOpen ? (
-                <div className="flex gap-1">
-                  {(
-                    [
-                      ["editorial", "EDITORIAL"],
-                      ["raw", "RAW"],
-                      ["scan", "SCAN"],
-                      ["wire", "WIRE"],
-                    ] as const
-                  ).map(([m, lbl]) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setSpecMode(m)}
-                      className={cn(
-                        "num cursor-pointer border px-1.5 py-0.5 text-[8px] font-semibold",
-                        specMode === m
-                          ? "border-vec bg-vec text-white"
-                          : "border-white/25 text-paper/75 hover:text-paper",
-                      )}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
+          <details className="border border-white/20 text-paper">
+            <summary className="meta flex min-h-11 items-center justify-between px-3 font-bold">
+              Building the American dream
+            </summary>
+            <div className="grid items-center sm:grid-cols-2">
+              <img src="/lore/zach-american-dream-collage.png" width={480} height={270} alt="" className="w-full" />
+              <ReceiptDrawer teamOrOwner="Zach Noller" />
             </div>
-
-            {specimensOpen ? (
-              <div className="space-y-2 border-t border-white/15 p-2.5">
-                <div className="relative h-40 overflow-hidden border border-white/25">
-                  <img
-                    src="/lore/zach-american-dream-collage.png"
-                    alt="Building the American Dream Collage"
-                    width={680}
-                    height={160}
-                    decoding="async"
-                    onClick={() =>
-                      setInspectedChamp((prev) =>
-                        prev === "Zach Noller" ? null : "Zach Noller",
-                      )
-                    }
-                    className={cn(
-                      "h-full w-full cursor-pointer object-cover object-left transition-[filter]",
-                      specMode === "editorial" && "contrast-110 saturate-[0.42]",
-                      specMode === "raw" && "saturate-100",
-                      specMode === "scan" && "grayscale contrast-125",
-                      specMode === "wire" && "grayscale invert contrast-125",
-                    )}
-                  />
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    {
-                      src: "/lore/zach-ps1-driver.png",
-                      label: "A1 // 1998_GOURAUD",
-                    },
-                    {
-                      src: "/lore/zach-dither-bust.png",
-                      label: "A2 // RGB_DITHER",
-                    },
-                    {
-                      src: "/lore/zach-moire-cutout.png",
-                      label: "A3 // LCD_MOIRE",
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.label}
-                      className="border border-white/20 bg-white/[0.03] p-1"
-                    >
-                      <div className="alpha-board mb-1 flex h-16 items-center justify-center overflow-hidden">
-                        <img
-                          src={item.src}
-                          alt={item.label}
-                          width={60}
-                          height={60}
-                          decoding="async"
-                          className="max-h-14 w-auto object-contain"
-                        />
-                      </div>
-                      <p className="num truncate text-[8px] text-paper/75">
-                        {item.label}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </section>
+          </details>
         </>
       ) : null}
 

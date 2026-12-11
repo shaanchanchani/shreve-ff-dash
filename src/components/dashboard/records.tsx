@@ -1,297 +1,378 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { EntryMark, PlayerMark } from "@/components/common/entry-mark";
 import { ScaffoldingNodes } from "@/components/common/lore-bits";
 import { ReceiptDrawer } from "@/components/common/receipt-drawer";
-import { getLoreForTeam } from "@/data/league-lore";
+import { getLoreForTeam, SGP_VOID_STUB } from "@/data/league-lore";
 import {
   SEASON_PAYOUT,
+  SURVIVOR_PAYOUT,
   UNLUCKY_PAYOUT,
-  getTeamLogo,
+  LONGEST_RUSH_TD_PAYOUT,
   type LongestCard,
 } from "@/lib/prize-calculations";
-import { regularSeasonComplete } from "@/lib/payout-model";
-import type { PrizeData } from "@/types/prizes";
-import { cn } from "@/lib/utils";
+import { survivorState } from "@/lib/payout-model";
+import { seasonRules } from "@/lib/standings";
+import type { LiveWeek, PrizeData, TeamStanding } from "@/types/prizes";
+import styles from "./board.module.css";
 
-/**
- * Compact Season High module: clean bone card (zero yellow gradient, zero LEADING
- * tag), crisp JetBrains Mono total, and ONE horizontal row of 4 circular real
- * NFL player headshots with points underneath.
- */
-export function SeasonHighModule({
+export function SeedCard({
+  standings,
   prizeData,
-  className,
 }: {
+  standings: TeamStanding[];
   prizeData: PrizeData;
-  className?: string;
 }) {
-  const [showReceipt, setShowReceipt] = useState(false);
-  const record = prizeData.seasonHighScore;
-  const lore = getLoreForTeam(record?.teamName);
-
+  const first = standings[0];
+  if (!first) return null;
+  const portrait = getLoreForTeam(first.teamName)?.pcbObsidian;
+  const qualifiers = standings.slice(
+    0,
+    seasonRules(prizeData).playoffTeamCount,
+  );
   return (
-    <section
-      className={cn(
-        "module relative min-w-0 cursor-pointer bg-paper-0",
-        className,
-      )}
-      onClick={() => record && setShowReceipt((prev) => !prev)}
-    >
-      <ScaffoldingNodes />
-      <div className="p-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="meta font-bold text-ink-2">
-              SEASON HIGH // ${SEASON_PAYOUT}
-              {record?.week ? ` · WK ${record.week}` : ""}
-            </p>
-            <p className="num mt-0.5 text-[25px] font-bold leading-none tracking-[-0.04em] text-ink">
-              {record ? record.score.toFixed(2) : "—"}
-            </p>
-          </div>
-
-          {record ? (
-            <div className="min-w-0 text-right">
-              <div className="inline-flex max-w-full items-center gap-1.5">
-                <EntryMark
-                  logoURL={record.logoURL}
-                  label={record.teamName}
-                  size="xs"
-                />
-                <span className="truncate text-[11.5px] font-bold text-ink">
-                  {record.teamName}
-                </span>
-              </div>
-              {lore ? (
-                <p className="meta text-[8.5px] text-ink-3">{lore.ownerName}</p>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        {record?.topPlayers?.length ? (
-          <div className="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-rule pt-2">
-            {record.topPlayers.slice(0, 4).map((player, index) => (
-              <div
-                key={`${player.name}-${player.position}-${index}`}
-                className="flex min-w-0 flex-col items-center text-center"
-              >
-                <PlayerMark
-                  playerId={player.playerId}
-                  name={player.name}
-                  position={player.position}
-                  team={player.team}
-                  headshotURL={player.headshot}
-                  size={34}
-                />
-                <span className="num mt-1 w-full truncate text-[8.5px] text-ink-2">
-                  {shortPlayerName(player.name)}
-                </span>
-                <span className="num text-[10.5px] font-bold text-ink">
-                  {player.points.toFixed(1)}
-                </span>
-              </div>
-            ))}
-          </div>
+    <Link className={styles.seed} href="/playoffs">
+      <div className={styles.bio}>
+        <span className="meta bg-ink px-1.5 py-1 font-bold text-paper">
+          #1 seed ↗
+        </span>
+        <strong>{first.teamName}</strong>
+        <span className="num text-xs font-bold">
+          {first.wins}–{first.losses}
+          {first.ties ? `–${first.ties}` : ""} · {first.pointsFor.toFixed(2)} PF
+        </span>
+        <span className="mt-3 hidden items-center md:flex">
+          {qualifiers.map((team) => (
+            <EntryMark
+              key={team.teamName}
+              label={team.teamName}
+              logoURL={team.logoURL}
+              size="xs"
+              className="-mr-1 border-iris"
+            />
+          ))}
+          <span className="meta ml-3 font-bold">Field ↗</span>
+        </span>
+      </div>
+      <div className={styles.film}>
+        {portrait ? (
+          <img
+            className={styles.portrait}
+            width={200}
+            height={187}
+            src="/lore/zach-moire-cutout.png"
+            alt=""
+          />
         ) : (
-          <p className="mt-2 border-t border-rule pt-2 text-xs text-ink-2">
-            No season high recorded yet.
-          </p>
+          <div className="grid h-full place-items-center">
+            <EntryMark
+              size="lg"
+              label={first.teamName}
+              logoURL={first.logoURL}
+            />
+          </div>
         )}
       </div>
-
-      {showReceipt && record ? (
-        <ReceiptDrawer
-          teamOrOwner={record.teamName}
-          footer={`${record.score.toFixed(2)} pts in Week ${record.week ?? "—"}`}
+      {portrait && <span className={styles.marker}>American dream</span>}
+      <svg
+        viewBox="0 0 200 27"
+        className={styles.arc}
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          stroke="#343bfe"
+          strokeWidth="1.4"
+          d="M3 21C43 21 61 3 93 7S152 29 196 10"
         />
-      ) : null}
-    </section>
+        <path stroke="#343bfe" d="M56 2L128 12" />
+        <path
+          stroke="black"
+          fill="#ffdf5b"
+          d="M1 19h5v5H1zM90 4h6v6h-6zM193 7h5v5h-5z"
+        />
+        <circle cx="56" cy="2" r="2" fill="#343bfe" />
+        <circle cx="128" cy="12" r="2" fill="#343bfe" />
+      </svg>
+    </Link>
   );
 }
 
-const shortPlayerName = (name: string) => {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length <= 1) return name;
-  if (parts[0].length <= 3 && parts.length === 2) return name;
-  return `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
-};
+const strip =
+  "flex min-h-11 w-full items-center gap-2 px-3 py-2 text-[13px] hover:bg-paper-2";
+const label = "meta shrink-0 font-bold text-ink-2";
 
-/**
- * Unlucky PA race styled as an off-register print slip (flattened cleanly in SIGNAL ONLY).
- */
-export function UnluckyModule({
+export function Records({
   prizeData,
-  className,
+  cards,
+  loading,
+  through,
 }: {
   prizeData: PrizeData;
-  className?: string;
+  cards: LongestCard[];
+  loading: boolean;
+  through?: number;
 }) {
-  const [inspectedTeam, setInspectedTeam] = useState<string | null>(null);
-  const rows = prizeData.unluckyTeams;
-  const settled = regularSeasonComplete(prizeData);
-
+  const [selected, select] = useState<string | null>(null);
+  const record = prizeData.seasonHighScore;
+  const survivor = survivorState(prizeData);
+  const latest = prizeData.weeklyHighScores.at(-1);
+  const [leader, runner] = prizeData.unluckyTeams;
+  const margin = runner
+    ? (leader.pointsAgainst - runner.pointsAgainst).toFixed(2)
+    : null;
   return (
-    <section
-      className={cn(
-        "unlucky-shift relative min-w-0 border border-ink bg-paper-0 p-2.5 shadow-[2px_2px_0_rgba(201,42,42,0.48),-1.5px_-1px_0_rgba(13,153,255,0.42)] -rotate-[0.35deg] transition-transform",
-        className,
+    <>
+      {record && (
+        <details className="bg-paper-0">
+          <summary className="flex items-center gap-2 p-3">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center justify-between gap-1">
+                <span className={label}>Season high · ${SEASON_PAYOUT}</span>
+                <span className="num text-[11px] font-bold">
+                  W{record.week}
+                </span>
+              </span>
+              <span className="my-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <strong className="num text-[clamp(31px,8vw,42px)] font-bold leading-tight tracking-[-0.075em]">
+                  {record.score.toFixed(2)}
+                </strong>
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-bold">
+                  <EntryMark
+                    label={record.teamName}
+                    logoURL={record.logoURL}
+                    size="xs"
+                  />
+                  {record.teamName}
+                </span>
+              </span>
+              {record.topPlayers?.length ? (
+                <span className="mt-2 grid grid-cols-4 gap-1 border-t border-rule pt-2">
+                  {record.topPlayers.slice(0, 4).map((player) => (
+                    <span
+                      key={player.playerId ?? player.name}
+                      className="flex min-w-0 flex-col items-center"
+                      title={player.name}
+                    >
+                      <PlayerMark
+                        {...player}
+                        headshotURL={player.headshot}
+                        size={34}
+                      />
+                      <span className="mt-0.5 max-w-full truncate text-[10px] font-medium">
+                        {player.position === "DEF"
+                          ? player.team
+                          : player.name.replace(/^([A-Za-z])\S+ /, "$1. ")}
+                      </span>
+                      <span className="num text-xs font-bold">
+                        {player.points.toFixed(1)}
+                      </span>
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </span>
+          </summary>
+          <ReceiptDrawer
+            teamOrOwner={record.teamName}
+            footer={
+              record.topPlayers?.map((p) => p.name).join(" · ") ??
+              record.teamName
+            }
+          />
+        </details>
       )}
-    >
-      <div className="mb-1.5 flex items-baseline justify-between border-b border-rule pb-1">
-        <h2 className="meta font-bold text-danger-ink">
-          ERROR CARD // UNLUCKY (${UNLUCKY_PAYOUT})
-        </h2>
-        <span className="meta text-[8.5px] text-ink-2">
-          {settled ? "FINAL PA" : "PA RACE · TAP QUOTE"}
-        </span>
-      </div>
-
-      {rows.length ? (
-        <div className="divide-y divide-rule-2">
-          {rows.map((team) => {
-            const open = inspectedTeam === team.teamName;
-            return (
-              <div key={team.rank}>
+      {leader && (
+        <section className={styles.race}>
+          <ScaffoldingNodes />
+          <div className="relative flex flex-wrap items-center justify-between gap-1 px-3 pb-1 pt-2.5">
+            <h2 className="meta bg-iris font-bold">
+              Unlucky · ${UNLUCKY_PAYOUT}
+            </h2>
+            <span className="num bg-ink px-1.5 py-0.5 text-[10px] text-white">
+              Points against{margin && ` · +${margin}`}
+            </span>
+          </div>
+          <div className="relative px-2 pb-1.5">
+            {prizeData.unluckyTeams.map((team) => (
+              <div key={team.teamName}>
                 <button
                   type="button"
+                  aria-expanded={selected === team.teamName}
                   onClick={() =>
-                    setInspectedTeam(open ? null : team.teamName)
+                    select(selected === team.teamName ? null : team.teamName)
                   }
-                  className={cn(
-                    "flex w-full cursor-pointer items-center justify-between gap-2 px-1 py-1.5 text-left transition-colors hover:bg-paper-2",
-                    open && "bg-paper-2",
-                  )}
+                  className="flex min-h-9 w-full items-center gap-2 py-1 text-left text-[13px] font-bold hover:bg-white/30"
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="num w-4 shrink-0 text-[10px] text-ink-3">
-                      {team.rank}.
-                    </span>
-                    <EntryMark
-                      logoURL={team.logoURL}
-                      label={team.teamName}
-                      size="xs"
-                    />
-                    <span className="truncate text-[11.5px] font-semibold text-ink">
-                      {team.teamName}
-                    </span>
-                  </span>
-                  <span className="num shrink-0 text-[11.5px] font-bold text-ink">
+                  <EntryMark
+                    label={team.teamName}
+                    logoURL={team.logoURL}
+                    size="xs"
+                  />
+                  <span className="bg-iris px-1">{team.teamName}</span>
+                  <span className="num ml-auto bg-iris px-1">
                     {team.pointsAgainst.toFixed(2)}
                   </span>
                 </button>
-                {open ? (
+                {selected === team.teamName && (
                   <ReceiptDrawer
                     teamOrOwner={team.teamName}
-                    footer={`${team.pointsAgainst.toFixed(2)} PA · Rank #${team.rank}`}
+                    footer={`#${team.rank} points against`}
                   />
-                ) : null}
+                )}
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="py-3 text-xs text-ink-2">No points-against data yet.</p>
+            ))}
+          </div>
+        </section>
       )}
-
-      <div className="mt-1.5 flex items-center justify-between border-t border-dashed border-rule-2 pt-1 font-mono text-[8.5px] text-ink-3">
-        <span>BUSTED ($10): UNCLAIMED</span>
-        <span>arrests: 0</span>
+      <div className="divide-y divide-rule bg-paper-0">
+        <Link href="/survivor" className={strip}>
+          <span className={label}>Survivor · ${SURVIVOR_PAYOUT}</span>
+          <strong className="ml-auto">
+            {survivor.alive.length === 1
+              ? `${survivor.alive[0]} won`
+              : survivor.poolExhausted
+                ? "Under review"
+                : `${survivor.alive.length} left`}
+          </strong>{" "}
+          ↗
+        </Link>
+        {latest && (
+          <Link href="/weekly" className={strip}>
+            <span className={label}>W{latest.week} high</span>
+            <strong className="ml-auto">{latest.teamName}</strong>
+            <span className="num text-xs">{latest.score.toFixed(2)}</span> ↗
+          </Link>
+        )}
+        <details>
+          <summary className={strip}>
+            <span className={label}>Longest TDs</span>
+            <span className="num ml-auto text-[11px] font-semibold">
+              {cards.length
+                ? cards.map((c) => c.data.yards + "y").join(" / ")
+                : loading
+                  ? "…"
+                  : "Pending"}
+            </span>
+          </summary>
+          <div className="border-t border-rule px-3 py-2">
+            <p className="meta mb-2 text-ink-2">
+              ${LONGEST_RUSH_TD_PAYOUT} each
+              {through && ` · Through week ${through}`}
+            </p>
+            {!cards.length && (
+              <p className="text-xs">
+                {loading
+                  ? "Checking starters…"
+                  : "No verified leaders available yet."}
+              </p>
+            )}
+            {cards.map(({ key, data, label }) => (
+              <div key={key} className="flex items-center gap-2 py-1.5">
+                <span className="meta w-16 shrink-0">{label}</span>
+                <div className="min-w-0 flex-1 text-[13px] font-bold">
+                  {[
+                    {
+                      player: data.player,
+                      owner: data.firstOwner ?? data.fantasy_owner,
+                      week: data.week,
+                    },
+                    ...(data.tied ?? []),
+                  ].map((play) => (
+                    <div key={play.player + play.week}>
+                      {play.player}
+                      <span className="block text-xs font-medium text-ink-2">
+                        {play.owner} · W{play.week}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <span className="num text-sm font-bold">{data.yards}y</span>
+              </div>
+            ))}
+          </div>
+        </details>
       </div>
-    </section>
+    </>
   );
 }
 
-const LONGEST_LABELS: Record<string, string> = {
-  longest_started_rushing_td: "RUSH",
-  longest_started_receiving_td: "REC",
-  longest_started_passing_td: "PASS",
-};
-
-/**
- * Collapses the old 3 stacked 400px empty/unavailable TD boxes into ONE compact
- * accordion bar. When live TD cards exist, shows all 3 cleanly inside a single row.
- */
-export function LongestTDsStrip({
-  cards,
-  prizeData,
-  loading,
-  unavailable,
-}: {
-  cards: LongestCard[];
-  prizeData: PrizeData;
-  loading: boolean;
-  unavailable: boolean;
-}) {
-  const [open, setOpen] = useState(cards.length > 0);
-  const isOpen = open || cards.length > 0;
-
+export function Matchups({ week }: { week?: LiveWeek | null }) {
+  const [selected, select] = useState<string | null>(null);
+  if (!week?.matchups?.length) return null;
+  const high = Math.max(
+    1,
+    ...week.matchups.flatMap((m) => m.teams.map((t) => t.score)),
+  );
   return (
-    <section className="module min-w-0 bg-paper-0">
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={isOpen}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-paper-2"
-      >
-        <span className="meta font-bold text-ink">LONGEST TDs · $45</span>
-        <span className="num truncate text-[9.5px] text-ink-2">
-          {cards.length > 0
-            ? cards.map((c) => `${c.data.yards}y`).join(" · ")
-            : loading
-              ? "SYNCING..."
-              : unavailable
-                ? "3× $15 · THRU WK 17 ▸"
-                : "3× $15 · OPEN ▸"}
-        </span>
-      </button>
-
-      {isOpen ? (
-        <div className="border-t border-rule px-2.5 py-2">
-          {cards.length > 0 ? (
-            <div className="grid gap-1.5 sm:grid-cols-3">
-              {cards.map((card) => (
-                <div
-                  key={card.key}
-                  className="border border-rule bg-paper px-2 py-1.5"
-                >
-                  <div className="flex items-baseline justify-between">
-                    <span className="meta text-[8px] text-ink-3">
-                      {LONGEST_LABELS[card.key] ?? card.label} · $15
-                    </span>
-                    <span className="num text-sm font-bold text-ink">
-                      {card.data.yards}y
-                    </span>
-                  </div>
-                  <p className="truncate text-[11px] font-semibold text-ink">
-                    {card.data.player}
-                  </p>
-                  {card.data.fantasy_owner ? (
-                    <div className="mt-1 flex items-center gap-1">
-                      <EntryMark
-                        logoURL={getTeamLogo(prizeData, card.data.fantasy_owner)}
-                        label={card.data.fantasy_owner}
-                        size="xs"
-                      />
-                      <span className="truncate text-[10px] text-ink-2">
-                        {card.data.fantasy_owner} · W{card.data.week}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="num text-[10px] leading-snug text-ink-2">
-              {unavailable
-                ? "Sleeper 2026 play-by-play TD feed not yet connected ($15 each for Rush, Rec, Pass thru Week 17)."
-                : "No qualifying started touchdown logged yet."}
-            </p>
+    <details className="border border-white/25 bg-obsidian text-paper">
+      <summary className="flex min-h-12 items-center gap-3 px-3">
+        <span className="meta flex-1 font-bold">Week {week.number} scores</span>
+        <span className="flex h-6 w-20 items-end gap-[2px]" aria-hidden="true">
+          {week.matchups.flatMap((m) =>
+            m.teams.map((t, i) => (
+              <span
+                key={t.seasonEntryId}
+                className={i ? "flex-1 bg-iris" : "ml-0.5 flex-1 bg-butter"}
+                style={{ height: Math.max(8, (t.score / high) * 100) + "%" }}
+              />
+            )),
           )}
-        </div>
-      ) : null}
-    </section>
+        </span>
+      </summary>
+      <div className="grid gap-2 p-2 sm:grid-cols-2">
+        {week.matchups.map((match) => (
+          <div key={match.id} className="min-w-0 bg-paper-0 text-ink">
+            {match.teams.map((team) => (
+              <button
+                key={team.seasonEntryId}
+                type="button"
+                aria-expanded={selected === team.teamName}
+                onClick={() =>
+                  select(selected === team.teamName ? null : team.teamName)
+                }
+                className={strip}
+              >
+                <EntryMark
+                  label={team.teamName}
+                  logoURL={team.logoURL}
+                  size="xs"
+                />
+                <span className="text-left">{team.teamName}</span>
+                <strong className="num ml-auto">{team.score.toFixed(2)}</strong>
+              </button>
+            ))}
+            {match.teams.some((t) => t.teamName === selected) && (
+              <ReceiptDrawer teamOrOwner={selected} />
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function Ticket() {
+  const stub = SGP_VOID_STUB;
+  return (
+    <details className={styles.ticket}>
+      <summary className="flex items-center justify-between gap-2 px-4 py-2.5 font-mono text-[10px]">
+        <span>
+          <strong className="block">FANDUEL / {stub.id}</strong>
+          <s>{stub.crossedLeg}</s>{" "}
+          <b className="text-danger-ink">{stub.marginNote}</b>
+        </span>
+        <span className="rotate-6 border-2 border-danger-ink px-1 font-bold text-danger-ink">
+          {stub.status}
+        </span>
+      </summary>
+      <ReceiptDrawer
+        headerLabel={`${stub.wager} → ${stub.payout}`}
+        receipts={[...stub.receipts]}
+      />
+    </details>
   );
 }

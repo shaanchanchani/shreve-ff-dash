@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Module } from "@/components/ui/module";
 import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
 import type { NewsletterIssue, NewsletterTeam } from "@/data/newsletter-2026-w14";
-import { cn } from "@/lib/utils";
 
 /**
  * Mobile-first SVG spectrum + zoomed 97–105.5 inset highlighting the
@@ -20,7 +19,6 @@ export function Week13Microscope({
   selectedRosterId: number;
   onSelectRoster: (rosterId: number) => void;
 }) {
-  const [inspectId, setInspectId] = useState<number>(8); // Default to Oscar (99.84)
 
   const rows = useMemo(() => {
     const byId = new Map<number, NewsletterTeam>();
@@ -65,7 +63,6 @@ export function Week13Microscope({
   }, [issue]);
 
   const active =
-    rows.find((r) => r.team.rosterId === inspectId) ??
     rows.find((r) => r.team.rosterId === selectedRosterId) ??
     rows[0];
 
@@ -78,7 +75,7 @@ export function Week13Microscope({
     padL + ((val - 70) / (158 - 70)) * (W - padL - padR);
 
   // Zoomed inset SVG coordinates (96.5..106.0)
-  const H2 = 96;
+  const H2 = 100;
   const zoomMin = 96.5;
   const zoomMax = 106.0;
   const xZoom = (val: number) =>
@@ -88,15 +85,14 @@ export function Week13Microscope({
   );
 
   // Stagger vertical stems inside zoomed band so labels never collide
-  const zoomLanes = [22, 42, 64, 22, 42];
+  const zoomLanes = [49, 22, 55, 18, 41, 66];
 
   return (
     <Module
-      title="The 0.06-Point Shockwave"
+      title="The 0.06 swing"
       qualifier={`Week 13 · Median ${issue.week13Median.toFixed(2)}`}
       featured
       status={<Tag variant="alert">2-Game Swing</Tag>}
-      note="Tap any dot or chip to inspect a team’s Week 13 score. Zach (99.90) beat Oscar (99.84) by 0.06 pts right across the 99.87 median — flipping both the H2H and median games in one shot."
     >
       <div className="space-y-3 p-3">
         {/* Callout strip */}
@@ -132,7 +128,7 @@ export function Week13Microscope({
           </p>
           <svg
             viewBox={`0 0 ${W} ${H1}`}
-            className="w-full select-none overflow-visible"
+            className="mx-auto max-w-xl w-full select-none"
             role="img"
             aria-label="Week 13 scores along the league median line"
           >
@@ -194,7 +190,6 @@ export function Week13Microscope({
             {rows.map((r) => {
               const cx = xFull(r.score);
               const isInspected = r.team.rosterId === active.team.rosterId;
-              const isSelected = r.team.rosterId === selectedRosterId;
               const fill = r.beatMed
                 ? "var(--color-positive)"
                 : "var(--color-danger)";
@@ -202,13 +197,12 @@ export function Week13Microscope({
                 <g
                   key={r.team.rosterId}
                   onClick={() => {
-                    setInspectId(r.team.rosterId);
                     onSelectRoster(r.team.rosterId);
                   }}
                   className="cursor-pointer"
                 >
                   <circle cx={cx} cy={36} r={14} fill="transparent" />
-                  {(isInspected || isSelected) && (
+                  {isInspected && (
                     <circle
                       cx={cx}
                       cy={36}
@@ -258,12 +252,12 @@ export function Week13Microscope({
         <div className="border-t border-rule pt-2.5">
           <div className="mb-1 flex items-center justify-between gap-2">
             <p className="meta text-signal-ink">
-              Zoom Inset: 96.5 – 106.0 (5 Teams Packed Inside 7.8 pts)
+              Around the median
             </p>
           </div>
           <svg
             viewBox={`0 0 ${W} ${H2}`}
-            className="w-full select-none overflow-visible"
+            className="mx-auto max-w-xl w-full select-none"
             role="img"
             aria-label="Zoomed view of the 99.87 median cliff"
           >
@@ -312,7 +306,7 @@ export function Week13Microscope({
               MEDIAN 99.87
             </text>
 
-            {[97, 99, 101, 103, 105].map((tick) => (
+            {[97, 102, 104, 106].map((tick) => (
               <text
                 key={tick}
                 x={xZoom(tick)}
@@ -329,14 +323,8 @@ export function Week13Microscope({
             {zoomRows.map((r, idx) => {
               const cx = xZoom(r.score);
               const cy = zoomLanes[idx % zoomLanes.length];
-              const anchor =
-                r.team.rosterId === 8
-                  ? "end"
-                  : r.team.rosterId === 9
-                    ? "start"
-                    : "middle";
-              const dx =
-                r.team.rosterId === 8 ? -7 : r.team.rosterId === 9 ? 7 : 0;
+              const anchor = cx < 60 ? "start" : cx > W - 98 || r.score < issue.week13Median ? "end" : "start";
+              const dx = anchor === "end" ? -5 : 5;
               const isInspected = r.team.rosterId === active.team.rosterId;
               const col = r.beatMed
                 ? "var(--color-positive-ink)"
@@ -345,7 +333,6 @@ export function Week13Microscope({
                 <g
                   key={r.team.rosterId}
                   onClick={() => {
-                    setInspectId(r.team.rosterId);
                     onSelectRoster(r.team.rosterId);
                   }}
                   className="cursor-pointer"
@@ -389,43 +376,6 @@ export function Week13Microscope({
           </svg>
         </div>
 
-        {/* Scrollable quick-select chips for all 14 Week 13 teams */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-rail">
-          {rows.map((r) => {
-            const isActive = r.team.rosterId === active.team.rosterId;
-            return (
-              <button
-                key={r.team.rosterId}
-                type="button"
-                onClick={() => {
-                  setInspectId(r.team.rosterId);
-                  onSelectRoster(r.team.rosterId);
-                }}
-                className={cn(
-                  "flex min-h-[38px] shrink-0 items-center gap-1.5 border px-2 py-1 text-xs transition-colors",
-                  isActive
-                    ? "border-ink bg-ink text-paper"
-                    : "border-rule bg-paper text-ink hover:border-ink",
-                )}
-              >
-                <span className="font-medium">{r.team.shortName}</span>
-                <span
-                  className={cn(
-                    "num text-[0.75rem]",
-                    isActive
-                      ? "text-paper/85"
-                      : r.beatMed
-                        ? "text-positive-ink"
-                        : "text-danger-ink",
-                  )}
-                >
-                  {r.score.toFixed(2)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
         {/* Inline Inspector Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border border-ink bg-paper-2 px-3 py-2">
           <div className="flex items-center gap-2">
@@ -456,7 +406,7 @@ export function Week13Microscope({
             </div>
           </div>
           <Tag variant={active.beatMed ? "settled" : "alert"}>
-            {active.beatMed ? "2–0 / Beat Med" : "Missed Med"}
+            {active.beatMed ? "Beat median" : "Missed median"}
           </Tag>
         </div>
       </div>

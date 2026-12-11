@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { PrizeData, LongestTDs } from "@/types/prizes";
 import { getLongestCards } from "@/lib/prize-calculations";
+import { applyReport, type SeasonReport } from "@/lib/season-report";
 import { CURRENT_SEASON } from "@/lib/season";
 
 export const usePrizeDashboard = ({
   includeLongest = false,
-}: { includeLongest?: boolean } = {}) => {
+  includeScores = false,
+}: { includeLongest?: boolean; includeScores?: boolean } = {}) => {
   const snapshot = useQuery(api.dashboard.current, {
     seasonYear: CURRENT_SEASON,
   });
@@ -17,21 +19,58 @@ export const usePrizeDashboard = ({
     api.dashboard.longestTouchdowns,
     includeLongest ? { seasonYear: CURRENT_SEASON } : "skip",
   );
-  const prizeData = (snapshot?.data as PrizeData | undefined) ?? null;
-  const longestTDs = (longestSnapshot?.data as LongestTDs | undefined) ?? null;
-  const error = snapshot === null ? "This season has not been built yet." : null;
-  const isLoadingPrize = snapshot === undefined;
-  const isLoadingLongest = includeLongest && longestSnapshot === undefined;
+  const raw = (snapshot?.data as PrizeData | undefined) ?? null;
+  const [report, setReport] = useState<SeasonReport | null>();
+  const enabled = includeLongest || includeScores;
 
-  const longestCards = useMemo(() => getLongestCards(longestTDs), [longestTDs]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    const update = async () => {
+      try {
+        const response = await fetch("/api/season-report", {
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(12000),
+          ]),
+        });
+        if (!response.ok) throw new Error("Report unavailable");
+        const next = await response.json();
+        if (!controller.signal.aborted)
+          setReport(next?.season === CURRENT_SEASON ? next : null);
+      } catch {
+        if (!controller.signal.aborted)
+          setReport((previous) => previous ?? null);
+      }
+    };
+    void update();
+    const timer = window.setInterval(update, 30 * 60 * 1000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [enabled, raw?.completedWeeks]);
 
+  const supplement = useMemo(
+    () => (raw && report ? applyReport(raw, report) : null),
+    [raw, report],
+  );
+  const longest = (longestSnapshot?.data as LongestTDs | undefined) ?? null;
+  const source = longest ?? supplement?.touchdowns ?? null;
+  const longestCards = useMemo(() => getLongestCards(source), [source]);
   return {
-    prizeData,
+    prizeData: supplement?.data ?? raw,
     longestCards,
-    error,
-    isLoadingPrize,
-    isLoadingLongest,
-    longestUnavailable: includeLongest && longestSnapshot === null,
+    error: snapshot === null ? "This season has not been built yet." : null,
+    isLoadingPrize: snapshot === undefined,
+    isLoadingLongest:
+      includeLongest &&
+      (longestSnapshot === undefined || (!longest && report === undefined)),
+    through: !longest && supplement ? report?.through : undefined,
+    canSettleLongest: Boolean(
+      longest ||
+      (supplement && report && report.through >= report.regularWeeks + 3),
+    ),
     generatedAt: snapshot?.generatedAt ?? null,
     seasonYear: CURRENT_SEASON,
   };

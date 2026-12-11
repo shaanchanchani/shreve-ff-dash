@@ -1,7 +1,7 @@
 import type { PrizeData, TeamStanding } from "@/types/prizes";
 import {
   TOTAL_REGULAR_SEASON_WEEKS,
-} from "@/lib/prize-calculations";
+} from "./prize-calculations.ts";
 
 /**
  * Standings ordering, in one place.

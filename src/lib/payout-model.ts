@@ -1,5 +1,5 @@
 import type { PrizeData } from "@/types/prizes";
-import type { LongestCard } from "@/lib/prize-calculations";
+import type { LongestCard } from "./prize-calculations.ts";
 import {
   FIRST_PLACE_PAYOUT,
   LONGEST_QB_TD_PAYOUT,
@@ -9,8 +9,8 @@ import {
   SURVIVOR_PAYOUT,
   UNLUCKY_PAYOUT,
   WEEKLY_PAYOUT,
-} from "@/lib/prize-calculations";
-import { qualifiedFromStandings, seasonRules } from "@/lib/standings";
+} from "./prize-calculations.ts";
+import { qualifiedFromStandings, seasonRules } from "./standings.ts";
 
 /**
  * The money picture, prize by prize.
@@ -62,35 +62,34 @@ export const totalAwardsDefined = (prizeData: PrizeData) =>
  */
 export const regularSeasonComplete = (prizeData: PrizeData) => {
   const scheduled = seasonRules(prizeData).regularSeasonWeeks;
-  const finished = prizeData.completedWeeks ?? prizeData.weeklyHighScores.length;
+  const finished =
+    prizeData.completedWeeks ?? prizeData.weeklyHighScores.length;
   return finished >= scheduled;
 };
 
-/**
- * Survivor is the last team standing. The snapshot keeps cutting the lowest
- * scorer every week, so once the pool is down to one it cuts that team too — the
- * award is then unresolved in the data rather than won. We report what the data
- * says and name the last team out, without declaring a winner it does not.
- */
+/** Older snapshots sometimes cut the sole survivor one week too late.
+ * Only correct a full, unambiguous sequence of distinct weekly cuts. */
 export const survivorState = (prizeData: PrizeData) => {
   const eliminations = [...prizeData.survivorEliminations].sort(
-    (left, right) => left.week - right.week,
+    (a, b) => a.week - b.week,
   );
+  const field = new Set(prizeData.standings.map((entry) => entry.teamName));
   const eliminated = new Set(eliminations.map((entry) => entry.teamName));
-  const field = new Set<string>([
-    ...prizeData.standings.map((entry) => entry.teamName),
-    ...eliminations.map((entry) => entry.teamName),
-  ]);
-  const alive = Array.from(field).filter((name) => !eliminated.has(name)).sort();
-  const finalEntrant = eliminations.at(-1);
-
+  if (
+    field.size > 1 &&
+    field.size === eliminations.length &&
+    eliminated.size === field.size &&
+    [...eliminated].every((name) => field.has(name)) &&
+    eliminations.every((entry, i) => entry.week === i + 1)
+  ) {
+    eliminated.delete(eliminations.pop()!.teamName);
+  }
+  const alive = [...field].filter((name) => !eliminated.has(name)).sort();
   return {
     eliminations,
     alive,
     fieldSize: field.size,
-    /** The team that outlasted every other before the pool emptied. */
-    finalEntrant: alive.length === 0 ? finalEntrant : undefined,
-    poolExhausted: alive.length === 0 && eliminations.length > 0,
+    poolExhausted: !alive.length && !!eliminations.length,
   };
 };
 
@@ -137,6 +136,7 @@ export type PayoutLedger = {
   rows: PayoutRow[];
   totalDecided: number;
   totalDefined: number;
+  openAwards: (PayoutLine & { count: number })[];
   dues?: {
     entryFee: number;
     expected: number;
@@ -176,6 +176,7 @@ export const buildPayoutLedger = ({
 
   const decided = new Map<string, number>();
   const lines = new Map<string, PayoutLine[]>();
+  const openAwards: PayoutLedger["openAwards"] = [];
   const openTo = new Map<string, number>();
   let openToAll = 0;
 
@@ -183,7 +184,11 @@ export const buildPayoutLedger = ({
     prizeData.standings.map((entry) => [entry.teamName, entry.logoURL]),
   );
 
-  const award = (teamName: string | undefined, amount: number, label: string) => {
+  const award = (
+    teamName: string | undefined,
+    amount: number,
+    label: string,
+  ) => {
     if (!teamName || !amount) return;
     decided.set(teamName, (decided.get(teamName) ?? 0) + amount);
     lines.set(teamName, [...(lines.get(teamName) ?? []), { label, amount }]);
@@ -199,12 +204,26 @@ export const buildPayoutLedger = ({
   weeks.forEach((winner) => {
     award(winner.teamName, WEEKLY_PAYOUT, `Week ${winner.week}`);
   });
-  openToAll += Math.max(0, rules.regularSeasonWeeks - weeks.length) * WEEKLY_PAYOUT;
+  const remaining = complete
+    ? 0
+    : Math.max(0, rules.regularSeasonWeeks - weeks.length);
+  if (remaining) {
+    openAwards.push({
+      label:
+        remaining === 1
+          ? `Week ${rules.regularSeasonWeeks} high`
+          : "Weekly highs",
+      amount: WEEKLY_PAYOUT,
+      count: remaining,
+    });
+    openToAll += remaining * WEEKLY_PAYOUT;
+  }
 
   // Season high and unlucky settle when the regular season closes.
   if (prizeData.seasonHighScore && complete) {
     award(prizeData.seasonHighScore.teamName, SEASON_PAYOUT, "Season high");
   } else if (!complete) {
+    openAwards.push({ label: "Season high", amount: SEASON_PAYOUT, count: 1 });
     openToAll += SEASON_PAYOUT;
   }
 
@@ -212,6 +231,7 @@ export const buildPayoutLedger = ({
   if (unluckyLeader && complete) {
     award(unluckyLeader.teamName, UNLUCKY_PAYOUT, "Unlucky");
   } else if (!complete) {
+    openAwards.push({ label: "Unlucky", amount: UNLUCKY_PAYOUT, count: 1 });
     openToAll += UNLUCKY_PAYOUT;
   }
 
@@ -220,6 +240,7 @@ export const buildPayoutLedger = ({
   if (survivor.alive.length === 1) {
     award(survivor.alive[0], SURVIVOR_PAYOUT, "Survivor");
   } else if (!survivor.poolExhausted && survivor.alive.length > 1) {
+    openAwards.push({ label: "Survivor", amount: SURVIVOR_PAYOUT, count: 1 });
     openFor(survivor.alive, SURVIVOR_PAYOUT);
   }
 
@@ -229,12 +250,23 @@ export const buildPayoutLedger = ({
    * season is actually over, not when the regular season closes.
    */
   const seasonOver = Boolean(champion);
-  if (!longestPending) {
+  if (!seasonOver) {
+    openAwards.push({
+      label: "Longest TDs",
+      count: LONGEST_KEYS.length,
+      amount: LONGEST_RUSH_TD_PAYOUT,
+    });
+  }
+  if (!longestPending || !seasonOver) {
     LONGEST_KEYS.forEach((key) => {
       const amount = longestAmountFor(key);
       const card = longestCards.find((entry) => entry.key === key);
       if (seasonOver && card?.data.fantasy_owner) {
-        award(card.data.fantasy_owner, amount, `Longest ${card.label.toLowerCase()} TD`);
+        award(
+          card.data.fantasy_owner,
+          amount,
+          `Longest ${card.label.toLowerCase()} TD`,
+        );
         return;
       }
       // Once the season is over with no holder recorded, nobody can win it.
@@ -245,6 +277,13 @@ export const buildPayoutLedger = ({
 
   // Championship: decided from the played bracket, otherwise open to the field
   // that qualified once the regular season has closed.
+  if (!championPending && !seasonOver) {
+    openAwards.push({
+      label: "Champion",
+      count: 1,
+      amount: FIRST_PLACE_PAYOUT,
+    });
+  }
   if (!championPending) {
     if (champion) {
       award(champion, FIRST_PLACE_PAYOUT, "Champion");
@@ -272,9 +311,14 @@ export const buildPayoutLedger = ({
   const listed = new Set(prizeData.standings.map((entry) => entry.teamName));
   // A holder the standings do not list — a rename that reached one snapshot but
   // not the other — must still appear, or its money silently disappears.
-  const unlisted = Array.from(decided.keys()).filter((name) => !listed.has(name));
+  const unlisted = Array.from(decided.keys()).filter(
+    (name) => !listed.has(name),
+  );
 
-  const rows = [...prizeData.standings.map((entry) => entry.teamName), ...unlisted]
+  const rows = [
+    ...prizeData.standings.map((entry) => entry.teamName),
+    ...unlisted,
+  ]
     .map(toRow)
     .sort(
       (left, right) =>
@@ -291,13 +335,15 @@ export const buildPayoutLedger = ({
     rows,
     totalDecided: rows.reduce((sum, row) => sum + row.decided, 0),
     totalDefined,
-    dues: expectedDues > 0
-      ? {
-          entryFee,
-          expected: expectedDues,
-          allocationPending: Math.max(0, expectedDues - totalDefined),
-        }
-      : undefined,
+    openAwards,
+    dues:
+      expectedDues > 0
+        ? {
+            entryFee,
+            expected: expectedDues,
+            allocationPending: Math.max(0, expectedDues - totalDefined),
+          }
+        : undefined,
     anythingOpen: rows.some((row) => row.max > row.decided),
     pending: longestPending || championPending,
     survivorUnresolved: survivor.poolExhausted,

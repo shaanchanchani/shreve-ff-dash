@@ -4,7 +4,6 @@ import { usePrizeDashboard } from "@/hooks/use-prize-dashboard";
 import { Module } from "@/components/ui/module";
 import { Notice } from "@/components/ui/notice";
 import { EntryMark } from "@/components/common/entry-mark";
-import { TopSeamBezier } from "@/components/common/lore-bits";
 import { ReceiptDrawer } from "@/components/common/receipt-drawer";
 import { FieldStrength, SurvivorLadder } from "@/components/dashboard/survivor";
 import { ModuleSkeleton } from "@/components/dashboard/skeletons";
@@ -34,32 +33,27 @@ export default function SurvivorProgramPage() {
 
   const state = survivorState(prizeData);
   const alive = state.alive.length;
-  const winner =
-    alive === 1
-      ? state.alive[0]
-      : state.poolExhausted && state.finalEntrant
-        ? state.finalEntrant.teamName
-        : null;
+  const winner = alive === 1 ? state.alive[0] : null;
   const winnerLore = getLoreForTeam(winner);
 
   return (
     <div className="relative space-y-2.5">
-      <TopSeamBezier />
-
-      <section className="border border-ink bg-obsidian p-3 text-paper">
+      <section className="pcb-obsidian border border-white/20 p-3 text-paper">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="meta font-bold text-[#e6c675]">
-              SURVIVOR // ${SURVIVOR_PAYOUT} · {alive}/{state.fieldSize} ALIVE
+              {winner ? "Winner" : `${alive} left`} · ${SURVIVOR_PAYOUT}
             </p>
             {winner ? (
-              <div className="mt-1.5 flex items-center gap-2">
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <EntryMark
                   logoURL={getTeamLogo(prizeData, winner)}
                   label={winner}
                   size="sm"
                 />
-                <span className="text-base font-bold text-paper">{winner}</span>
+                <span className="display text-[26px] text-butter">
+                  {winner}
+                </span>
                 {winnerLore?.bearsChip ? (
                   <span className="lore-inline border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-paper/85">
                     [Chicago Bears ×]
@@ -68,7 +62,9 @@ export default function SurvivorProgramPage() {
               </div>
             ) : (
               <p className="mt-1 font-mono text-xs text-paper/75">
-                Lowest active scorer cut weekly.
+                {state.poolExhausted
+                  ? "Result under review"
+                  : "Still in contention"}
               </p>
             )}
           </div>
@@ -95,18 +91,19 @@ export default function SurvivorProgramPage() {
         ) : null}
 
         {winner ? (
-          <ReceiptDrawer
-            teamOrOwner={winner}
-            className="mt-2.5 border border-ink"
-          />
+          <details className="mt-2">
+            <summary className="meta flex min-h-8 items-center justify-between">
+              Winner’s receipts
+            </summary>
+            <ReceiptDrawer
+              teamOrOwner={winner}
+              className="mt-1 border border-ink"
+            />
+          </details>
         ) : null}
       </section>
 
-      <Module
-        title="Knockout log"
-        qualifier={`${state.eliminations.length} cuts · Tap row for quote`}
-        featured
-      >
+      <Module title="Knockout log" featured>
         <SurvivorLadder prizeData={prizeData} />
       </Module>
     </div>

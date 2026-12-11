@@ -36,7 +36,7 @@ export function Tag({
   return (
     <span
       className={cn(
-        "meta inline-flex items-center whitespace-nowrap border px-1.5 py-0.5",
+        "meta inline-flex max-w-full items-center [overflow-wrap:anywhere] border px-1.5 py-0.5",
         STYLE[variant],
         className,
       )}

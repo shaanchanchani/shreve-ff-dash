@@ -1,35 +1,29 @@
 @import "tailwindcss";
 
-/* ==========================================================================
-   Post-Internet Editorial / Meta-UI tokens.
-   Stark bone paper + matte obsidian surfaces, 1px rules, surgical vector-blue
-   scaffolding and oxblood alerts. Zero-CLS toggle states hide ornamentation in
-   place rather than reflowing boxes.
-   ========================================================================== */
-
 @theme {
-  /* Surfaces */
-  --color-paper: #f1f0e9;
-  --color-paper-0: #faf9f5;
-  --color-paper-2: #e6e3d8;
-  --color-paper-3: #dcd8ca;
-  --color-obsidian: #111214;
+  --color-butter: #ffdf5b;
+  --color-iris: #acb9ff;
+  --color-paper: #e7e9ef;
+  --color-paper-0: #f8f9fc;
+  --color-paper-2: #dee2eb;
+  --color-paper-3: #c8cedd;
+  --color-obsidian: #101114;
 
   /* Ink */
   --color-ink: #0d0d0f;
-  --color-ink-2: #52514b;
-  --color-ink-3: #807d73;
-  --color-rule: #c9c5b8;
-  --color-rule-2: #dedad0;
+  --color-ink-2: #414855;
+  --color-ink-3: #58606d;
+  --color-rule: #b9bfcc;
+  --color-rule-2: #d7dce6;
 
   /* Exposed Vector Scaffolding & Signal */
-  --color-vec: #0d99ff;
+  --color-vec: #4660ef;
   --color-signal: #087a9d;
   --color-signal-ink: #05607d;
   --color-mist: #a9cde0;
 
   /* Money & Champion Trim */
-  --color-gold: #9a7418;
+  --color-gold: #886200;
 
   /* Semantics */
   --color-positive: #2c9b68;
@@ -53,13 +47,13 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  html,
-  body {
-    overflow-x: clip;
+  html {
+    scroll-padding-block: 3.5rem calc(5rem + env(safe-area-inset-bottom));
+    background: var(--color-obsidian);
   }
 
   body {
-    background-color: var(--color-paper);
+    background-color: var(--color-obsidian);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 14px;
@@ -107,8 +101,8 @@
   }
 
   .module {
-    border: 1px solid var(--color-ink);
     background: var(--color-paper-0);
+    color: var(--color-ink);
   }
 
   .cell-tight {
@@ -128,18 +122,6 @@
       linear-gradient(-45deg, #c6c3b9 25%, transparent 25%),
       linear-gradient(45deg, transparent 75%, #c6c3b9 75%),
       linear-gradient(-45deg, transparent 75%, #c6c3b9 75%);
-    background-size: 10px 10px;
-    background-position: 0 0, 0 5px, 5px -5px, -5px 0;
-  }
-
-  /* Low-contrast checkerboard for text-bearing #14 row so PF/status stay crisp */
-  .alpha-board-soft {
-    background-color: #f2f0e8;
-    background-image:
-      linear-gradient(45deg, #e5e2d7 25%, transparent 25%),
-      linear-gradient(-45deg, #e5e2d7 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #e5e2d7 75%),
-      linear-gradient(-45deg, transparent 75%, #e5e2d7 75%);
     background-size: 10px 10px;
     background-position: 0 0, 0 5px, 5px -5px, -5px 0;
   }
@@ -179,67 +161,66 @@
   .sel-sw { bottom: -3px; left: -3px; }
   .sel-se { bottom: -3px; right: -3px; }
 
-  /* --- Zero-CLS Global Mode Toggles ------------------------------------- */
-
-  .shreve-stage.no-scaffolding .scaffold-el,
-  .shreve-stage.signal-only .scaffold-el {
-    visibility: hidden !important;
-    pointer-events: none !important;
+  .brand-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    color: #bdc1cc;
+    background: var(--color-obsidian);
+    border-bottom: 1px solid #373940;
   }
-
-  /* Inline row lore stays reserved in layout flow so toggling never shifts height */
-  .shreve-stage.signal-only .lore-inline {
-    visibility: hidden !important;
-    opacity: 0 !important;
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transform: skewX(-13deg);
+    font: 800 clamp(17px, 3vw, 23px)/1 var(--font-display);
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: -.055em;
   }
-
-  /* Standalone bottom/footer lore blocks hide cleanly without affecting grid rows above */
-  .shreve-stage.signal-only .lore-block {
-    visibility: hidden !important;
-    opacity: 0 !important;
+  .wordmark i {
+    background: var(--color-butter);
+    width: 5px;
+    height: .8em;
+    margin-left: 4px;
+    box-shadow: 7px 0 var(--color-butter), 14px 0 var(--color-butter);
+    margin-right: 4px;
   }
-
-  .shreve-stage.signal-only .pcb-obsidian {
-    background: var(--color-paper-0) !important;
-    background-image: none !important;
-    color: var(--color-ink) !important;
-    border-color: var(--color-rule) !important;
+  .brand-bar [aria-current] {
+    background: var(--color-butter);
+    color: var(--color-ink);
   }
-  .shreve-stage.signal-only .pcb-obsidian .pcb-ink {
-    color: var(--color-ink) !important;
+  #main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .mobile-dock {
+    position: fixed;
+    display: flex;
+    z-index: 40;
+    inset-inline: 0;
+    bottom: 0;
+    background: #151619;
+    border-top: 1px solid #42454e;
+    padding: 6px max(8px, (100vw - 420px)/2) calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 16px #0002;
   }
-  .shreve-stage.signal-only .pcb-obsidian .pcb-muted {
-    color: var(--color-ink-2) !important;
+  @media (min-width: 48rem) {
+    #main { padding-bottom: 2rem; }
+    html { scroll-padding-block: 4.25rem 1rem; }
   }
-  .shreve-stage.signal-only .pcb-obsidian .pcb-bar-track {
-    background: var(--color-paper-2) !important;
-    border-color: var(--color-rule) !important;
+  button:not(:disabled), summary { cursor: pointer; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font: bold 16px/1 var(--font-mono); }
+  details[open] > summary::after { content: "−"; }
+  .receipt { color: var(--color-ink); overflow-wrap: anywhere; }
+  .data-grid {
+    background-color: var(--color-iris);
+    background-image: linear-gradient(#3b448d40 1px,transparent 1px),
+      linear-gradient(90deg,#3b448d40 1px,transparent 1px);
+    background-size: 13px 13px;
   }
-  .shreve-stage.signal-only .pcb-obsidian .pcb-bar-fill {
-    background: var(--color-ink) !important;
-  }
-
-  .shreve-stage.signal-only .alpha-board,
-  .shreve-stage.signal-only .alpha-board-soft,
-  .shreve-stage.signal-only .scanlines {
-    background-color: var(--color-paper-0) !important;
-    background-image: none !important;
-  }
-
-  .shreve-stage.signal-only .void-plate {
-    background: transparent !important;
-    border-color: transparent !important;
-  }
-
-  .shreve-stage.signal-only .wire-cage {
-    background: var(--color-paper-0) !important;
-    border-style: solid !important;
-    border-color: var(--color-rule) !important;
-  }
-
-  .shreve-stage.signal-only .unlucky-shift {
-    transform: none !important;
-    box-shadow: none !important;
+  .void-plate {
+    background: repeating-conic-gradient(#f8f9ff 0 25%,#6e7588 0 50%) 0 0/12px 12px;
   }
 }
 
@@ -253,7 +234,7 @@
   }
 }
 
-.scroll-rail {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-rule) transparent;
-}
+.issue [hidden] { display: none; }
+.issue .module > header .meta:not(h2) { background: var(--color-paper-0); color: var(--color-ink); }
+.issue .module > header span:not(.border) { background: transparent; }
+.issue svg text { pointer-events: none; }

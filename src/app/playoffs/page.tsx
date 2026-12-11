@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { usePrizeDashboard } from "@/hooks/use-prize-dashboard";
 import { useLeagueHistorySummary } from "@/hooks/use-league-history";
 import { Notice } from "@/components/ui/notice";
-import { TopSeamBezier } from "@/components/common/lore-bits";
 import { BracketSchematic } from "@/components/playoffs/bracket-schematic";
 import { BracketResult } from "@/components/playoffs/bracket-result";
 import {
@@ -25,9 +24,11 @@ import {
 } from "@/lib/standings";
 
 export default function PlayoffPicturePage() {
-  const { prizeData, error, isLoadingPrize } = usePrizeDashboard();
+  const { prizeData, error, isLoadingPrize } = usePrizeDashboard({
+    includeScores: true,
+  });
   const { data: history } = useLeagueHistorySummary();
-  const [bracketOpen, setBracketOpen] = useState(false);
+  const [bracketOpen, setBracketOpen] = useState<boolean | null>(null);
 
   const seasonMatchups = useMemo(
     () =>
@@ -90,9 +91,11 @@ export default function PlayoffPicturePage() {
   } = seasonRules(prizeData);
   const complete = regularSeasonComplete(prizeData);
 
-  // Enrich active 2026 regular season with live Monte Carlo sims so #7/#8 are not falsely stamped OUT.
+  // These projections belong to the published pregame issue, never a live forecast.
   const simLookup =
-    CURRENT_SEASON === 2026 && !complete
+    CURRENT_SEASON === NEWSLETTER_2026_W14.seasonYear &&
+    !complete &&
+    prizeData.completedWeeks === NEWSLETTER_2026_W14.weekNumber - 1
       ? new Map(
           NEWSLETTER_2026_W14.teams.map((t) => [t.teamName.toLowerCase(), t]),
         )
@@ -128,27 +131,28 @@ export default function PlayoffPicturePage() {
       }
     : null;
 
-  const showBracketBody = Boolean(bracket) || bracketOpen;
+  const showBracketBody = bracketOpen ?? Boolean(bracket);
 
   return (
     <div className="relative space-y-2.5">
-      <TopSeamBezier />
-
       {/* Collapsible bracket drawer — collapsed before playoffs start so standings lead on mobile */}
       <section className="module bg-paper-0">
         <button
           type="button"
-          onClick={() => setBracketOpen((prev) => !prev)}
+          onClick={() => setBracketOpen(!showBracketBody)}
           aria-expanded={showBracketBody}
-          className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-paper-2"
+          className="flex min-h-11 w-full items-center justify-between gap-2 bg-butter px-3 py-2 text-left hover:brightness-95"
         >
           <span className="meta font-bold text-ink">
-            BRACKET // W{regularSeasonWeeks + 1}–{regularSeasonWeeks + 3}
+            {complete ? "Bracket" : "Projected bracket"}
           </span>
-          <span className="num text-[9.5px] text-ink-2">
+          <span className="num text-[11px] text-ink-2">
             {bracket
-              ? `CHAMPION: ${bracket.champion.teamName}`
-              : `${playoffTeams} TEAMS · ${byeCount} BYES ${showBracketBody ? "▾" : "▸"}`}
+              ? bracket.champion.teamName
+              : `W${regularSeasonWeeks + 1}–${regularSeasonWeeks + 3}`}
+          </span>
+          <span className="num font-bold" aria-hidden="true">
+            {showBracketBody ? "−" : "+"}
           </span>
         </button>
 

@@ -32,7 +32,7 @@ export function ReceiptDrawer({
   return (
     <div
       className={cn(
-        "border-t border-ink bg-paper-2 px-2.5 py-2 text-[11px]",
+        "receipt border-t border-ink bg-paper-2 px-2.5 py-2 text-[11px]",
         className,
       )}
     >

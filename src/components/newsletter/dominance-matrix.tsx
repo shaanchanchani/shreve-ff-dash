@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Module } from "@/components/ui/module";
-import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
 import type { NewsletterTeam } from "@/data/newsletter-2026-w14";
 import { cn } from "@/lib/utils";
@@ -15,14 +14,14 @@ const WINS_LABEL_POS: Record<
 > = {
   9: { dx: 7, dy: 3, anchor: "start" }, // Zach
   10: { dx: -6, dy: -6, anchor: "end" }, // Rohan
-  1: { dx: 6, dy: -7, anchor: "start" }, // Shaan
-  14: { dx: 7, dy: 3, anchor: "start" }, // Mike
+  1: { dx: 6, dy: -12, anchor: "start" }, // Shaan
+  14: { dx: 10, dy: 3, anchor: "start" }, // Mike
   3: { dx: -7, dy: 4, anchor: "end" }, // Ben
   8: { dx: -4, dy: 13, anchor: "end" }, // Oscar
   11: { dx: -7, dy: 3, anchor: "end" }, // Joey
   6: { dx: 7, dy: 10, anchor: "start" }, // Aidan
   13: { dx: 7, dy: 3, anchor: "start" }, // Ashwin
-  4: { dx: 7, dy: -5, anchor: "start" }, // Charles
+  4: { dx: 7, dy: -10, anchor: "start" }, // Charles
   12: { dx: 7, dy: -5, anchor: "start" }, // Conner
   5: { dx: 7, dy: 10, anchor: "start" }, // Trevor
   2: { dx: 7, dy: 10, anchor: "start" }, // Joon
@@ -86,21 +85,16 @@ export function DominanceMatrix({
 
   return (
     <Module
-      title="Dominance vs. Schedule Luck"
+      title="Schedule luck"
       qualifier="All 14 Teams · W1–W13"
-      status={
-        <Tag variant={lens === "wins" ? "open" : "alert"}>
-          {lens === "wins" ? "Wins vs PF" : "PF vs PA"}
-        </Tag>
-      }
-      note="Switch lenses or tap any dot. Zach leads the league at 21–5 despite ranking 7th in PF (1553.2); Oscar leads the league in PF (1696.9) yet sits #6 after brutal schedule luck (1610.9 PA)."
+      note="Zach leads the league at 21–5 despite ranking 7th in PF (1553.2); Oscar leads the league in PF (1696.9) yet sits #6 after brutal schedule luck (1610.9 PA)."
     >
       <div className="space-y-3 p-3">
         {/* Lens Toggle */}
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setLens("wins")}
+            aria-pressed={lens === "wins"} onClick={() => setLens("wins")}
             className={cn(
               "min-h-[36px] border px-3 py-1 text-xs font-medium transition-colors",
               lens === "wins"
@@ -108,11 +102,11 @@ export function DominanceMatrix({
                 : "border-rule bg-paper text-ink-2 hover:border-ink",
             )}
           >
-            Total Wins vs. PF
+            Wins vs PF
           </button>
           <button
             type="button"
-            onClick={() => setLens("luck")}
+            aria-pressed={lens === "luck"} onClick={() => setLens("luck")}
             className={cn(
               "min-h-[36px] border px-3 py-1 text-xs font-medium transition-colors",
               lens === "luck"
@@ -120,13 +114,13 @@ export function DominanceMatrix({
                 : "border-rule bg-paper text-ink-2 hover:border-ink",
             )}
           >
-            Schedule Luck (PF vs. PA)
+            PF vs PA
           </button>
         </div>
 
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full select-none overflow-visible"
+          className="mx-auto max-w-2xl w-full select-none"
           role="img"
           aria-label="Scatter plot comparing team points scored against wins or points against"
         >

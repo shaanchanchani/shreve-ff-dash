@@ -1,8 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { Masthead } from "@/components/shell/masthead";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Module } from "@/components/ui/module";
 import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
@@ -14,27 +12,32 @@ import { SeasonBumpChart } from "@/components/newsletter/season-bump-chart";
 import { DominanceMatrix } from "@/components/newsletter/dominance-matrix";
 import { ScoringDna } from "@/components/newsletter/scoring-dna";
 import { MatchupsAndPrizes } from "@/components/newsletter/matchups-and-prizes";
-import { cn } from "@/lib/utils";
 
 const JUMP_LINKS = [
-  { href: "#my-team", label: "My Team" },
+  { href: "#my-team", label: "Rooting guide" },
   { href: "#shockwave", label: "0.06 Swing" },
-  { href: "#odds", label: "Odds" },
-  { href: "#machine", label: "Machine" },
-  { href: "#trends", label: "Trends" },
-  { href: "#luck", label: "Dominance" },
-  { href: "#dna", label: "DNA" },
+  { href: "#odds", label: "Playoff odds" },
+  { href: "#machine", label: "Playoff machine" },
+  { href: "#trends", label: "Rank history" },
+  { href: "#luck", label: "Schedule luck" },
+  { href: "#dna", label: "Scoring" },
   { href: "#matchups", label: "Matchups" },
   { href: "#prizes", label: "Prizes" },
 ] as const;
 
-/**
- * Interactive mobile-first broadsheet newsletter for Week 14.
- * Selecting a team in the Pick Your Team rail synchronizes highlights across
- * all six charts and personalizes the rooting & bye-alert card.
- */
+function subscribe(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
+function currentSection() {
+  return (
+    JUMP_LINKS.find((item) => item.href === window.location.hash)?.href ??
+    "#my-team"
+  );
+}
+
 export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
-  // Default to #7 bubble team (joeylovee) or #6 Oscar? Let's default to #7 Joey (most dramatic Week 14 path).
   const [selectedRosterId, setSelectedRosterId] = useState<number>(11);
 
   const selectedTeam = useMemo(
@@ -48,202 +51,152 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
     setSelectedRosterId(rosterId);
   };
 
+  const section = useSyncExternalStore(
+    subscribe,
+    currentSection,
+    () => "#my-team",
+  );
+
+  const next =
+    JUMP_LINKS[
+      (JUMP_LINKS.findIndex((item) => item.href === section) + 1) %
+        JUMP_LINKS.length
+    ];
+
   return (
-    <div className="space-y-5">
-      <Masthead
-        eyebrow={`${issue.volume} · ${issue.publishDate} · ${issue.tnfKickoff}`}
-        status={<Tag variant="alert">Week 14 Finale</Tag>}
-        title={issue.title}
-        standfirst={issue.formatSummary}
-        facts={[
-          { label: "Games Left", value: "2", hint: "H2H + Median" },
-          { label: "Playoffs", value: "Top 6", hint: "2 Byes" },
-          { label: "Survivor", value: "Mike", hint: "Decided W13" },
-          { label: "Byes", value: issue.byeTeams.join(" / "), hint: "Week 14" },
-        ]}
-      />
-
-      {/* Mobile Quick-Jump Anchor Strip */}
-      <nav
-        aria-label="Newsletter sections"
-        className="sticky top-[37px] z-30 -mx-2.5 border-y border-rule bg-paper/95 px-2.5 py-1.5 backdrop-blur-xs sm:top-[41px] sm:-mx-4 sm:px-4 lg:mx-0 lg:px-2"
-      >
-        <div className="flex gap-1.5 overflow-x-auto scroll-rail">
-          {JUMP_LINKS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="meta shrink-0 border border-rule bg-paper px-2.5 py-1.5 text-ink-2 transition-colors hover:border-ink hover:bg-ink hover:text-paper"
-            >
-              {item.label}
-            </a>
-          ))}
+    <article className="issue mx-auto max-w-[900px]">
+      <header className="mb-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-white">
+          <h2 className="text-[17px] font-bold">
+            Week {issue.weekNumber} playoff brief
+          </h2>
+          <time className="num text-[11px] text-paper/75">
+            {issue.publishDate}
+          </time>
         </div>
-      </nav>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5">
+          <select
+            aria-label="Newsletter section"
+            value={section}
+            onChange={(event) => {
+              window.location.hash = event.target.value;
+              window.scrollTo(0, 0);
+            }}
+            className="h-11 w-full min-w-0 bg-butter px-2 text-[13px] font-bold"
+          >
+            {JUMP_LINKS.map((item) => (
+              <option key={item.href} value={item.href}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Team"
+            className="h-11 w-full min-w-0 bg-paper-0 px-2 text-[13px] font-bold"
+            value={selectedTeam.rosterId}
+            onChange={(event) => handleSelectRoster(Number(event.target.value))}
+          >
+            {issue.teams.map((team) => (
+              <option key={team.rosterId} value={team.rosterId}>
+                #{team.seed} {team.shortName}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
 
-      {/* PICK YOUR TEAM + PERSONAL ROOTING GUIDE */}
-      <section id="my-team" className="scroll-mt-24">
-        <Module
-          title="Pick Your Team — Week 14 Rooting & Bye Guide"
-          qualifier="Syncs Across Every Chart Below"
-          featured
-        >
-          <div className="space-y-3 p-3">
-            {/* Horizontal touch pill rail */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1 scroll-rail">
-              {issue.teams.map((team) => {
-                const isSelected = team.rosterId === selectedTeam.rosterId;
-                return (
-                  <button
-                    key={team.rosterId}
-                    type="button"
-                    onClick={() => handleSelectRoster(team.rosterId)}
-                    className={cn(
-                      "flex min-h-[42px] shrink-0 items-center gap-2 border px-2.5 py-1 text-left transition-colors",
-                      isSelected
-                        ? "border-ink bg-ink text-paper"
-                        : "border-rule bg-paper text-ink hover:border-ink",
-                    )}
-                  >
-                    <EntryMark
-                      logoURL={team.logoURL ?? undefined}
-                      label={team.teamName}
-                      size="xs"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold leading-tight">
-                        #{team.seed} {team.shortName}
-                      </p>
-                      <p
-                        className={cn(
-                          "num text-[0.625rem] leading-tight",
-                          isSelected ? "text-paper/80" : "text-ink-3",
-                        )}
-                      >
-                        {team.wins}–{team.losses}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+      <div hidden={section !== "#my-team"} className="space-y-3">
+        <section className="bg-paper-0">
+          <div className="data-grid flex flex-wrap items-center gap-3 p-3">
+            <EntryMark
+              logoURL={selectedTeam.logoURL ?? undefined}
+              label={selectedTeam.teamName}
+              size="lg"
+            />
+            <div className="min-w-[155px] flex-1">
+              <h3 className="w-fit bg-iris text-lg font-bold leading-tight">
+                {selectedTeam.teamName}
+              </h3>
+              <p className="num w-fit bg-iris text-xs">
+                {selectedTeam.wins}–{selectedTeam.losses} ·{" "}
+                {selectedTeam.pf.toFixed(2)} PF
+              </p>
             </div>
-
-            {/* Selected Team Card */}
-            <div className="border border-ink bg-paper-2 p-3">
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule pb-2">
-                <div className="flex items-center gap-2.5">
-                  <EntryMark
-                    logoURL={selectedTeam.logoURL ?? undefined}
-                    label={selectedTeam.teamName}
-                    size="md"
-                  />
-                  <div>
-                    <p className="text-base font-bold leading-tight text-ink">
-                      #{selectedTeam.seed} {selectedTeam.teamName}{" "}
-                      <span className="text-xs font-normal text-ink-2">
-                        ({selectedTeam.ownerName})
-                      </span>
-                    </p>
-                    <p className="num text-xs text-ink-2">
-                      {selectedTeam.wins}–{selectedTeam.losses} (H2H{" "}
-                      {selectedTeam.h2hWins}–{selectedTeam.h2hLosses}, Med{" "}
-                      {selectedTeam.medWins}–{selectedTeam.medLosses}) ·{" "}
-                      {selectedTeam.pf.toFixed(2)} PF · Strk {selectedTeam.streak}
-                    </p>
-                  </div>
-                </div>
-                <Tag
-                  variant={
-                    selectedTeam.simOdds.byePct >= 99
-                      ? "signal"
-                      : selectedTeam.simOdds.playoffPct >= 50
-                        ? "settled"
-                        : selectedTeam.simOdds.playoffPct > 0
-                          ? "open"
-                          : "out"
-                  }
-                >
-                  {selectedTeam.rootingGuide.statusLabel}
-                </Tag>
+            <Tag variant="signal">{selectedTeam.rootingGuide.statusLabel}</Tag>
+          </div>
+          <div className="px-3 pb-3 pt-0.5">
+            {selectedTeam.rootingGuide.lineupAlert ? (
+              <div className="mt-2.5 border border-danger-ink bg-paper px-2.5 py-1.5 text-xs font-semibold text-danger-ink">
+                ⚠ {selectedTeam.rootingGuide.lineupAlert}
               </div>
+            ) : null}
 
-              {selectedTeam.rootingGuide.lineupAlert ? (
-                <div className="mt-2.5 border border-danger-ink bg-paper px-2.5 py-1.5 text-xs font-semibold text-danger-ink">
-                  ⚠ {selectedTeam.rootingGuide.lineupAlert}
-                </div>
-              ) : null}
+            <p className="mt-2.5 text-sm font-semibold text-ink">
+              {selectedTeam.rootingGuide.headline}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-2">
+              {selectedTeam.rootingGuide.summary}
+            </p>
 
-              <p className="mt-2.5 text-sm font-semibold text-ink">
-                {selectedTeam.rootingGuide.headline}
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div className="border border-rule bg-paper p-2">
+                <p className="meta mb-1 text-positive-ink">Root For</p>
+                <ul className="space-y-1 text-xs text-ink">
+                  {selectedTeam.rootingGuide.rootFor.map((item, i) => (
+                    <li key={i}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="border border-rule bg-paper p-2">
+                <p className="meta mb-1 text-danger-ink">Root Against</p>
+                <ul className="space-y-1 text-xs text-ink">
+                  {selectedTeam.rootingGuide.rootAgainst.map((item, i) => (
+                    <li key={i}>• {item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+        <Module title="Week 13 in three plays">
+          <div className="grid divide-y divide-rule-2 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+            <div className="p-3">
+              <p className="meta text-danger-ink">1 · The 0.06-Pt Cliff</p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                99.90 vs. 99.84 flipped two full games
               </p>
               <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                {selectedTeam.rootingGuide.summary}
+                Zach cleared the 99.87 median by +0.03 to lock #1; Oscar missed
+                by −0.03, snapping a 12-game streak and dropping to #6 despite
+                #1 PF (1696.94).
               </p>
-
-              <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                <div className="border border-rule bg-paper p-2">
-                  <p className="meta mb-1 text-positive-ink">Root For</p>
-                  <ul className="space-y-1 text-xs text-ink">
-                    {selectedTeam.rootingGuide.rootFor.map((item, i) => (
-                      <li key={i}>• {item}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="border border-rule bg-paper p-2">
-                  <p className="meta mb-1 text-danger-ink">Root Against</p>
-                  <ul className="space-y-1 text-xs text-ink">
-                    {selectedTeam.rootingGuide.rootAgainst.map((item, i) => (
-                      <li key={i}>• {item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+            </div>
+            <div className="p-3">
+              <p className="meta text-positive-ink">2 · Survivor Crowned</p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                Mike survives Aidan’s 72.82 crash
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">
+                One week after dropping a season-high 181.02, Thieneman Square
+                collapsed to 72.82 — handing Mike the $10 Survivor crown even in
+                an 0–2 week.
+              </p>
+            </div>
+            <div className="p-3">
+              <p className="meta text-signal-ink">3 · Last Place Spoiler</p>
+              <p className="mt-1 text-sm font-semibold text-ink">
+                jdewane04 erupts for 154.16 Wk 13 High
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-2">
+                Entering 0–12 vs the median, Joe beat Shaan and won $10. Now Joe
+                gets #3 Mike in Week 14 while all four past champs hold Top-6
+                seeds.
+              </p>
             </div>
           </div>
         </Module>
-      </section>
-
-      {/* WIRE DISPATCH: 3 THINGS THAT BROKE WEEK 13 */}
-      <Module title="Wire Dispatch · 3 Things That Broke Week 13" qualifier="Editorial Summary">
-        <div className="grid divide-y divide-rule-2 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-          <div className="p-3">
-            <p className="meta text-danger-ink">1 · The 0.06-Pt Cliff</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              99.90 vs. 99.84 flipped two full games
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-2">
-              Zach cleared the 99.87 median by +0.03 to lock #1; Oscar missed by
-              −0.03, snapping a 12-game streak and dropping to #6 despite #1 PF
-              (1696.94).
-            </p>
-          </div>
-          <div className="p-3">
-            <p className="meta text-positive-ink">2 · Survivor Crowned</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              Mike survives Aidan’s 72.82 crash
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-2">
-              One week after dropping a season-high 181.02, Thieneman Square
-              collapsed to 72.82 — handing Mike the $10 Survivor crown even in
-              an 0–2 week.
-            </p>
-          </div>
-          <div className="p-3">
-            <p className="meta text-signal-ink">3 · Last Place Spoiler</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              jdewane04 erupts for 154.16 Wk 13 High
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-2">
-              Entering 0–12 vs the median, Joe beat Shaan and won $10. Now Joe
-              gets #3 Mike in Week 14 while all four past champs hold Top-6
-              seeds.
-            </p>
-          </div>
-        </div>
-      </Module>
-
-      {/* VIZ 1: WEEK 13 0.06 SHOCKWAVE */}
-      <section id="shockwave" className="scroll-mt-24">
+      </div>
+      <section hidden={section !== "#shockwave"}>
         <Week13Microscope
           issue={issue}
           selectedRosterId={selectedRosterId}
@@ -251,8 +204,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
         />
       </section>
 
-      {/* VIZ 2: PLAYOFF & BYE ODDS */}
-      <section id="odds" className="scroll-mt-24">
+      <section hidden={section !== "#odds"}>
         <PlayoffOddsChart
           teams={issue.teams}
           selectedRosterId={selectedRosterId}
@@ -260,8 +212,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
         />
       </section>
 
-      {/* VIZ 3: INTERACTIVE PLAYOFF MACHINE */}
-      <section id="machine" className="scroll-mt-24">
+      <section hidden={section !== "#machine"}>
         <PlayoffMachine
           issue={issue}
           selectedRosterId={selectedRosterId}
@@ -269,16 +220,15 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
         />
       </section>
 
-      {/* VIZ 4 & 5: BUMP CHART + DOMINANCE MATRIX */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <section id="trends" className="min-w-0 scroll-mt-24 lg:col-span-6">
+      <div>
+        <section hidden={section !== "#trends"}>
           <SeasonBumpChart
             teams={issue.teams}
             selectedRosterId={selectedRosterId}
             onSelectRoster={handleSelectRoster}
           />
         </section>
-        <section id="luck" className="min-w-0 scroll-mt-24 lg:col-span-6">
+        <section hidden={section !== "#luck"}>
           <DominanceMatrix
             teams={issue.teams}
             selectedRosterId={selectedRosterId}
@@ -287,8 +237,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
         </section>
       </div>
 
-      {/* VIZ 6: SCORING DNA HEATMAP & VOLATILITY */}
-      <section id="dna" className="scroll-mt-24">
+      <section hidden={section !== "#dna"}>
         <ScoringDna
           issue={issue}
           selectedRosterId={selectedRosterId}
@@ -298,29 +247,22 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
 
       {/* MATCHUPS + PRIZES */}
       <MatchupsAndPrizes
+        section={section}
         issue={issue}
         selectedRosterId={selectedRosterId}
         onSelectRoster={handleSelectRoster}
       />
 
-      {/* FOOTER DATA NOTE & LINKS */}
-      <footer className="border-t border-rule pt-3 text-xs text-ink-3">
-        <p>{issue.convexLagNote}</p>
-        <div className="mt-2 flex flex-wrap gap-3">
-          <Link href="/playoffs" className="meta text-signal-ink hover:underline">
-            Bracket &amp; Standings →
-          </Link>
-          <Link href="/survivor" className="meta text-signal-ink hover:underline">
-            Survivor Log →
-          </Link>
-          <Link href="/weekly" className="meta text-signal-ink hover:underline">
-            Weekly Highs →
-          </Link>
-          <Link href="/history" className="meta text-signal-ink hover:underline">
-            All-Time History →
-          </Link>
-        </div>
+      <footer className="mt-3 flex items-center justify-between gap-2 text-xs text-paper">
+        <span>Week {issue.weekNumber} pregame edition</span>
+        <a
+          className="flex min-h-10 items-center font-bold text-butter"
+          href={next.href}
+          onClick={() => window.scrollTo(0, 0)}
+        >
+          {next.label} →
+        </a>
       </footer>
-    </div>
+    </article>
   );
 }
