@@ -1,40 +1,26 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { usePrizeDashboard } from "@/hooks/use-prize-dashboard";
-import { Masthead } from "@/components/shell/masthead";
+import { useChampion } from "@/hooks/use-champion";
 import { Notice } from "@/components/ui/notice";
-import { Tag } from "@/components/ui/tag";
+import { TopSeamBezier } from "@/components/common/lore-bits";
+import { ReceiptDrawer } from "@/components/common/receipt-drawer";
 import { PayoutIndex } from "@/components/dashboard/payout-index";
-import { ChampionshipModule } from "@/components/dashboard/championship-module";
-import { WeeklyLogModule } from "@/components/dashboard/weekly-log";
 import {
-  LongestRecordModule,
-  LongestRecordPlaceholder,
+  LongestTDsStrip,
   SeasonHighModule,
   UnluckyModule,
 } from "@/components/dashboard/records";
 import { SurvivorModule } from "@/components/dashboard/survivor";
-import {
-  MastheadSkeleton,
-  ModuleSkeleton,
-} from "@/components/dashboard/skeletons";
-import {
-  LONGEST_KEYS,
-  buildPayoutLedger,
-  longestAmountFor,
-  regularSeasonComplete,
-} from "@/lib/payout-model";
+import { LatestWeeklyStrip } from "@/components/dashboard/weekly-log";
+import { ModuleSkeleton } from "@/components/dashboard/skeletons";
+import { SGP_VOID_STUB } from "@/data/league-lore";
+import { buildPayoutLedger } from "@/lib/payout-model";
 import { CURRENT_SEASON } from "@/lib/season";
-import { seasonRules } from "@/lib/standings";
-import { useSystemStatus } from "@/hooks/use-system-status";
-import { useChampion } from "@/hooks/use-champion";
-
-const LONGEST_TITLE: Record<string, string> = {
-  longest_started_rushing_td: "Longest rushing TD",
-  longest_started_receiving_td: "Longest receiving TD",
-  longest_started_passing_td: "Longest passing TD",
-};
+import { sortedStandings } from "@/lib/standings";
 
 export default function PayoutIndexPage() {
   const {
@@ -45,10 +31,9 @@ export default function PayoutIndexPage() {
     isLoadingLongest,
     longestUnavailable,
   } = usePrizeDashboard({ includeLongest: true });
-  const { nextSeasonOnFile } = useSystemStatus();
   const { result: championResult, pending: championPending } =
     useChampion(prizeData);
-  const nextSeasonMissing = nextSeasonOnFile === false;
+  const [parlayOpen, setParlayOpen] = useState(false);
 
   const ledger = useMemo(
     () =>
@@ -69,149 +54,124 @@ export default function PayoutIndexPage() {
 
   if (error) {
     return (
-      <>
-        <Masthead
-          eyebrow={`${CURRENT_SEASON} season`}
-          title="Prizes"
-          standfirst="This season's data could not be loaded."
-        />
-        <Notice kind="alert" title="No data for this season yet">
-          {error} The page updates on its own as soon as the season is built —
-          no reload needed.
-        </Notice>
-      </>
+      <Notice kind="alert" title="No data for this season yet">
+        {error} The page updates on its own as soon as the season is built — no
+        reload needed.
+      </Notice>
     );
   }
 
   if (isLoadingPrize || !prizeData) {
     return (
-      <>
-        <MastheadSkeleton />
-        <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
-          <ModuleSkeleton
-            title="Payout picture"
-            rows={8}
-            className="lg:col-span-8"
-          />
-          <ModuleSkeleton
-            title="Season high"
-            rows={5}
-            className="lg:col-span-4"
-          />
-          <ModuleSkeleton
-            title="Championship"
-            rows={4}
-            className="lg:col-span-12"
-          />
-          <ModuleSkeleton
-            title="Weekly top scores"
-            rows={6}
-            className="lg:col-span-8"
-          />
+      <div className="grid gap-2.5 lg:grid-cols-[1.22fr_0.98fr]">
+        <ModuleSkeleton title="Payouts" rows={10} />
+        <div className="space-y-2.5">
+          <ModuleSkeleton title="Season high" rows={4} />
+          <ModuleSkeleton title="Unlucky" rows={3} />
         </div>
-      </>
+      </div>
     );
   }
 
-  const complete = regularSeasonComplete(prizeData);
-  const scheduledWeeks = seasonRules(prizeData).regularSeasonWeeks;
+  const topSeed = sortedStandings(prizeData)[0];
 
   return (
-    <>
-      <Masthead
-        eyebrow={
-          complete
-            ? `${CURRENT_SEASON} season`
-            : `${CURRENT_SEASON} season · week ${prizeData.weeklyHighScores.length} of ${scheduledWeeks}`
-        }
-        status={
-          <Tag variant={complete ? "settled" : "open"}>
-            {complete ? "Complete" : "In progress"}
-          </Tag>
-        }
-        title="Prizes"
-        standfirst={
-          nextSeasonMissing
-            ? `Who has won money and who can still win the most. ${CURRENT_SEASON + 1} hasn’t started yet, so this is the most recent season.`
-            : "Who has won money and who can still win the most."
-        }
-        facts={[
-          { label: "Teams", value: prizeData.standings.length },
-          {
-            label: "Weeks",
-            value: `${prizeData.weeklyHighScores.length}/${scheduledWeeks}`,
-            hint: complete ? "complete" : "in progress",
-          },
-          {
-            label: "Prizes awarded",
-            value: ledger && !ledger.pending ? `$${ledger.totalDecided}` : "—",
-            hint: ledger && !ledger.dues ? `of $${ledger.totalDefined} tracked` : undefined,
-          },
-          ...(ledger?.dues
-            ? [{
-                label: "Expected dues",
-                value: `$${ledger.dues.expected}`,
-                hint: `$${ledger.dues.entryFee} per team`,
-              }]
-            : []),
-        ]}
-      />
+    <div className="relative">
+      <TopSeamBezier />
 
-      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+      <div className="grid items-start gap-2.5 lg:grid-cols-[1.22fr_0.98fr]">
         {ledger ? (
           <PayoutIndex
             prizeData={prizeData}
             ledger={ledger}
-            className="lg:col-span-8"
+            hasChampion={Boolean(championResult)}
+            hasLongest={longestCards.length > 0}
           />
         ) : null}
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-4 lg:gap-5">
+
+        <div className="flex min-w-0 flex-col gap-2.5">
           <SeasonHighModule prizeData={prizeData} />
           <UnluckyModule prizeData={prizeData} />
-        </div>
+          <SurvivorModule prizeData={prizeData} />
+          <LongestTDsStrip
+            cards={longestCards}
+            prizeData={prizeData}
+            loading={isLoadingLongest}
+            unavailable={longestUnavailable}
+          />
+          <LatestWeeklyStrip prizeData={prizeData} />
 
-        <ChampionshipModule
-          prizeData={prizeData}
-          result={championResult}
-          className="lg:col-span-12"
-        />
-
-        <WeeklyLogModule
-          prizeData={prizeData}
-          limit={10}
-          className="lg:col-span-8"
-        />
-
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-4 lg:gap-5">
-          {LONGEST_KEYS.map((key) => {
-            const card = longestCards.find((entry) => entry.key === key);
-            if (!card) {
-              return (
-                <LongestRecordPlaceholder
-                  key={key}
-                  title={LONGEST_TITLE[key] ?? "Longest TD"}
-                  amount={longestAmountFor(key)}
-                  state={isLoadingLongest ? "loading" : longestUnavailable ? "unavailable" : "empty"}
+          {/* Lore margin artifacts nested in right column so desktop matches left ledger height */}
+          <div className="lore-block grid gap-2 sm:grid-cols-[1.2fr_0.8fr] lg:grid-cols-1">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setParlayOpen((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setParlayOpen((prev) => !prev);
+                }
+              }}
+              className="cursor-pointer border border-dashed border-ink bg-[#f5f8fd] px-2.5 py-2 font-mono text-[9.5px] text-ink [clip-path:polygon(0_0,100%_0,99%_35%,100%_68%,97%_100%,0_100%,1%_52%)]"
+            >
+              <div className="mb-1 flex items-center justify-between border-b border-dashed border-ink/35 pb-0.5">
+                <span className="font-bold">FANDUEL SGP // {SGP_VOID_STUB.id}</span>
+                <span className="font-bold text-danger-ink">
+                  {SGP_VOID_STUB.status}
+                </span>
+              </div>
+              <div>
+                WAGER: <strong>{SGP_VOID_STUB.wager}</strong> → PAYOUT:{" "}
+                <strong>{SGP_VOID_STUB.payout}</strong>
+              </div>
+              <div>
+                LEG 3:{" "}
+                <span className="text-ink-3 line-through">
+                  {SGP_VOID_STUB.crossedLeg}
+                </span>{" "}
+                <span className="font-bold text-danger-ink">
+                  {SGP_VOID_STUB.marginNote}
+                </span>
+              </div>
+              {parlayOpen ? (
+                <ReceiptDrawer
+                  headerLabel="RECEIPTS // VOID PARLAY & AJ BARNER"
+                  receipts={[...SGP_VOID_STUB.receipts]}
+                  className="mt-1.5 border border-ink"
                 />
-              );
-            }
-            return (
-              <LongestRecordModule
-                key={key}
-                card={card}
-                prizeData={prizeData}
-                amount={longestAmountFor(key)}
-                settled={Boolean(championResult)}
-              />
-            );
-          })}
-        </div>
+              ) : null}
+            </div>
 
-        <SurvivorModule
-          prizeData={prizeData}
-          className="lg:col-span-12"
-        />
+            <Link
+              href="/playoffs"
+              className="flex items-center justify-between gap-2 border border-ink bg-paper px-2.5 py-2 font-mono text-[9.5px] transition-colors hover:bg-paper-2"
+            >
+              <div className="min-w-0">
+                <div className="font-bold text-ink">MINI_PREVIEW.SVG</div>
+                <div className="truncate text-ink-2">
+                  {topSeed
+                    ? `#1 ${topSeed.teamName}`
+                    : "Playoff seedings"}
+                </div>
+                <div className="font-bold text-gold">
+                  {topSeed
+                    ? `#1 SEED · ${topSeed.wins}–${topSeed.losses}`
+                    : "PLAYOFFS →"}
+                </div>
+              </div>
+              <img
+                src="/lore/zach-ps1-driver.png"
+                alt="Seed #1 low-poly cutout"
+                width={30}
+                height={30}
+                decoding="async"
+                className="h-[30px] w-[30px] shrink-0 border border-ink bg-obsidian object-cover object-top"
+              />
+            </Link>
+          </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

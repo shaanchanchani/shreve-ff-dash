@@ -1,37 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Courier_Prime, Geist, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Space_Grotesk, Syne } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { ConvexClientProvider } from "./convex-client-provider";
+import { UiModeProvider } from "@/components/shell/ui-mode-context";
 import { SiteChrome } from "@/components/shell/site-chrome";
 
-/* Four faces, three jobs: a condensed display face for mastheads and records,
-   a grotesk for interface copy, a mono for every numeral, and Courier for the
-   system metadata voice. */
-const display = Anton({
-  variable: "--font-anton",
+/* Three intentional voices: Syne for sculptural wordmarks/records,
+   Space Grotesk for dense crisp UI labels, and JetBrains Mono for every
+   numeral and exposed coordinate. Next/font self-hosts with zero-CLS metrics. */
+const display = Syne({
+  variable: "--font-syne",
   subsets: ["latin"],
-  weight: "400",
+  weight: ["700", "800"],
   display: "swap",
 });
 
-const sans = Geist({
-  variable: "--font-geist-sans",
+const sans = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 const mono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  display: "swap",
-});
-
-const meta = Courier_Prime({
-  variable: "--font-courier-prime",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -55,7 +50,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+    >
       <head>
         {process.env.NODE_ENV === "development" && (
           <Script
@@ -66,11 +64,11 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body
-        className={`${display.variable} ${sans.variable} ${mono.variable} ${meta.variable} antialiased`}
-      >
+      <body className="antialiased">
         <ConvexClientProvider>
-          <SiteChrome>{children}</SiteChrome>
+          <UiModeProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </UiModeProvider>
         </ConvexClientProvider>
       </body>
     </html>

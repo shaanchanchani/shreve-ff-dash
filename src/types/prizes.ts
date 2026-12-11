@@ -1,4 +1,5 @@
 export interface Player {
+  playerId?: string | number;
   name: string;
   position: string;
   points: number;

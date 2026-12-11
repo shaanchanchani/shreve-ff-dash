@@ -1,22 +1,21 @@
 "use client";
 
+import { Fragment, useState } from "react";
 import Link from "next/link";
-import { Module } from "@/components/ui/module";
-import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
-import { SURVIVOR_PAYOUT } from "@/lib/prize-calculations";
+import { ReceiptDrawer } from "@/components/common/receipt-drawer";
+import { getLoreForTeam } from "@/data/league-lore";
+import { SURVIVOR_PAYOUT, getTeamLogo } from "@/lib/prize-calculations";
 import { survivorState } from "@/lib/payout-model";
 import type { PrizeData } from "@/types/prizes";
 import { cn } from "@/lib/utils";
 
 /**
- * Survivor read as an operational roster that shrinks by one every week. The
- * remaining column is the point of the table.
+ * Full-page Survivor elimination ladder (/survivor) with inline group-chat receipt on tap.
  */
 export function SurvivorLadder({ prizeData }: { prizeData: PrizeData }) {
+  const [inspectedTeam, setInspectedTeam] = useState<string | null>(null);
   const { eliminations, fieldSize } = survivorState(prizeData);
-  // Remaining is true by position in the ascending elimination order; deriving
-  // it from the week number breaks if a week is skipped.
   const ordered = eliminations.map((elimination, index) => ({
     elimination,
     remaining: Math.max(0, fieldSize - (index + 1)),
@@ -32,66 +31,91 @@ export function SurvivorLadder({ prizeData }: { prizeData: PrizeData }) {
   }
 
   return (
-    <div className="overflow-x-auto scroll-rail">
-      <table className="w-full border-collapse text-left">
-        <caption className="sr-only">
-          Weekly eliminations and how many teams were left.
-        </caption>
-        <thead>
-          <tr className="border-b border-rule">
-            <th scope="col" className="meta px-3 py-1.5 text-ink-3">
-              Wk
-            </th>
-            <th scope="col" className="meta px-2 py-1.5 text-ink-3">
-              Knocked out
-            </th>
-            <th scope="col" className="meta px-2 py-1.5 text-right text-ink-3">
-              Score
-            </th>
-            <th scope="col" className="meta px-3 py-1.5 text-right text-ink-3">
-              Left
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ elimination, remaining }) => {
-            return (
+    <table className="w-full table-fixed border-collapse text-left">
+      <caption className="sr-only">
+        Weekly eliminations and how many teams were left.
+      </caption>
+      <thead>
+        <tr className="border-b border-rule">
+          <th
+            scope="col"
+            className="meta w-[42px] py-1.5 pl-2.5 pr-1 text-[8.5px] text-ink-3 sm:w-[56px]"
+          >
+            Wk
+          </th>
+          <th scope="col" className="meta px-1.5 py-1.5 text-[8.5px] text-ink-3">
+            Knocked out
+          </th>
+          <th
+            scope="col"
+            className="meta w-[64px] px-1.5 py-1.5 text-right text-[8.5px] text-ink-3 sm:w-[82px]"
+          >
+            Score
+          </th>
+          <th
+            scope="col"
+            className="meta w-[38px] py-1.5 pl-1 pr-2.5 text-right text-[8.5px] text-ink-3 sm:w-[52px]"
+          >
+            Left
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ elimination, remaining }) => {
+          const open = inspectedTeam === elimination.teamName;
+          return (
+            <Fragment key={elimination.week}>
               <tr
-                key={elimination.week}
-                className="border-b border-rule-2 last:border-b-0 hover:bg-paper-2"
+                onClick={() =>
+                  setInspectedTeam(open ? null : elimination.teamName)
+                }
+                className={cn(
+                  "cursor-pointer border-b border-rule-2 last:border-b-0 hover:bg-paper-2",
+                  open && "bg-paper-2 shadow-[inset_2.5px_0_0_var(--color-vec)]",
+                )}
               >
-                <td className="num px-3 py-1.5 text-xs text-ink-3">
+                <td className="num whitespace-nowrap py-1.5 pl-2.5 pr-1 text-xs text-ink-3">
                   W{String(elimination.week).padStart(2, "0")}
                 </td>
-                <td className="px-2 py-1.5">
-                  <div className="flex items-center gap-2">
+                <td className="min-w-0 px-1.5 py-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <EntryMark
                       logoURL={elimination.logoURL}
                       label={elimination.teamName}
                       size="xs"
-                      className="opacity-60"
+                      className="opacity-65"
                     />
-                    <span className="truncate text-[0.8125rem] text-ink-2 line-through decoration-danger-ink/50">
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-ink-2 line-through decoration-danger-ink/50">
                       {elimination.teamName}
                     </span>
                   </div>
                 </td>
-                <td className="num px-2 py-1.5 text-right text-[0.9375rem]">
+                <td className="num whitespace-nowrap px-1.5 py-1.5 text-right text-[12.5px]">
                   {elimination.score.toFixed(2)}
                 </td>
-                <td className="num px-3 py-1.5 text-right text-[0.8125rem] font-medium">
+                <td className="num whitespace-nowrap py-1.5 pl-1 pr-2.5 text-right text-[12px] font-bold">
                   {remaining}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              {open ? (
+                <tr>
+                  <td colSpan={4} className="p-0">
+                    <ReceiptDrawer
+                      teamOrOwner={elimination.teamName}
+                      footer={`Eliminated W${elimination.week} · ${elimination.score.toFixed(2)} pts`}
+                    />
+                  </td>
+                </tr>
+              ) : null}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
-/** Field-strength strip: one block per entrant, struck out as they are cut. */
+/** Field-strength strip: one crisp pip per entrant. */
 export function FieldStrength({
   fieldSize,
   remaining,
@@ -108,10 +132,10 @@ export function FieldStrength({
         <span
           key={index}
           className={cn(
-            "h-4 w-2 border",
+            "h-3.5 w-2 border",
             index < remaining
-              ? "border-ink bg-ink"
-              : "border-rule bg-paper-2",
+              ? "border-gold bg-gold"
+              : "border-white/20 bg-white/5",
           )}
         />
       ))}
@@ -119,136 +143,128 @@ export function FieldStrength({
   );
 }
 
+/**
+ * Compact 1-line collapsed Survivor strip for Home (/) with progressive disclosure.
+ * Strictly stays on ONE horizontal line even on 390px mobile.
+ */
 export function SurvivorModule({
   prizeData,
-  limit = 8,
   className,
 }: {
   prizeData: PrizeData;
-  limit?: number;
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
   const state = survivorState(prizeData);
   const remaining = state.alive.length;
-  const settled = remaining === 1;
+  const settledWinner =
+    remaining === 1
+      ? state.alive[0]
+      : state.poolExhausted && state.finalEntrant
+        ? state.finalEntrant.teamName
+        : null;
+  const winnerLore = getLoreForTeam(settledWinner);
 
   return (
-    <Module
-      title="Survivor pool"
-      qualifier={`$${SURVIVOR_PAYOUT}`}
-      className={className}
-      status={
-        <Tag
-          variant={settled ? "settled" : state.poolExhausted ? "alert" : "open"}
-        >
-          {settled
-            ? "Settled"
-            : state.poolExhausted
-              ? "Unresolved"
-              : `${remaining} alive`}
-        </Tag>
-      }
-      note={
-        state.poolExhausted ? (
-          <>
-            The data knocks out the lowest scorer every week — including the
-            last team standing — so no winner is recorded.{" "}
-            <b className="font-semibold text-ink">
-              {state.finalEntrant?.teamName}
-            </b>{" "}
-            outlasted the other {state.fieldSize - 1} teams before being cut in
-            week {state.finalEntrant?.week}.
-          </>
-        ) : (
-          "Lowest score still in the pool is knocked out each week. Last team standing wins."
-        )
-      }
+    <section
+      className={cn(
+        "border border-ink bg-obsidian text-paper",
+        className,
+      )}
     >
-      <div className="grid lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="border-b border-rule px-3 py-3 lg:border-b-0 lg:border-r">
-          <div className="flex items-end justify-between gap-3 lg:flex-col lg:items-start lg:gap-3">
-            <div>
-              <p className="num text-[2rem] font-medium leading-none">
-                {remaining}
-                <span className="text-ink-3">/{state.fieldSize}</span>
-              </p>
-              <p className="meta mt-1.5 text-ink-3">Still alive</p>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-left font-mono text-[10px]"
+      >
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap overflow-hidden">
+          <span className="shrink-0 font-bold text-[#e6c675]">
+            SURVIVOR · ${SURVIVOR_PAYOUT}
+          </span>
+          {settledWinner ? (
+            <>
+              <span className="shrink-0 font-bold text-paper">
+                {settledWinner}
+              </span>
+              {winnerLore?.bearsChip ? (
+                <span className="lore-inline shrink-0 border border-white/25 bg-white/10 px-1 py-px text-[8px] text-paper/85">
+                  [Chicago Bears ×]
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className="shrink-0 font-bold text-paper">
+              {remaining}/{state.fieldSize} alive
+            </span>
+          )}
+        </span>
+
+        <span className="shrink-0 whitespace-nowrap text-paper/75">
+          {state.eliminations.length} KOs {open ? "▾" : "▸"}
+        </span>
+      </button>
+
+      {open ? (
+        <div className="border-t border-white/15 px-2.5 py-2 font-mono text-[9px]">
+          {remaining > 1 ? (
+            <div className="mb-2 flex flex-wrap items-center gap-1">
+              {state.alive.map((team) => (
+                <span
+                  key={team}
+                  className="inline-flex items-center gap-1 border border-white/20 bg-white/5 px-1.5 py-0.5 text-[9px] text-paper"
+                >
+                  <EntryMark
+                    logoURL={getTeamLogo(prizeData, team)}
+                    label={team}
+                    size="xs"
+                  />
+                  {team}
+                </span>
+              ))}
             </div>
-            <FieldStrength fieldSize={state.fieldSize} remaining={remaining} />
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-1">
+            {[...state.eliminations].reverse().map((entry) => (
+              <div
+                key={entry.week}
+                className="flex items-center justify-between gap-1 border border-white/10 bg-white/5 px-1.5 py-1"
+              >
+                <span className="min-w-0 truncate text-paper/80">
+                  <span className="text-paper/50">W{entry.week}</span>{" "}
+                  <span className="line-through">{entry.teamName}</span>
+                </span>
+                <span className="shrink-0 text-paper">
+                  {entry.score.toFixed(1)}
+                </span>
+              </div>
+            ))}
           </div>
 
-          {settled ? (
-            <div className="mt-3 flex items-center gap-2 border-t border-rule pt-3">
-              <Tag variant="settled">Last standing</Tag>
-              <span className="truncate text-[0.8125rem] font-medium">
-                {state.alive[0]}
-              </span>
-            </div>
+          {settledWinner ? (
+            <ReceiptDrawer
+              teamOrOwner={settledWinner}
+              className="mt-2 border border-ink"
+              footer={
+                <div className="flex items-center justify-between gap-2">
+                  <span>
+                    {remaining === 1
+                      ? `${settledWinner} outlasted ${state.fieldSize - 1} teams ($${SURVIVOR_PAYOUT} won).`
+                      : `Final entrant eliminated W${state.finalEntrant?.week}.`}
+                  </span>
+                  <Link
+                    href="/survivor"
+                    className="font-bold text-ink underline"
+                  >
+                    Full log →
+                  </Link>
+                </div>
+              }
+            />
           ) : null}
-
-          {state.poolExhausted && state.finalEntrant ? (
-            <div className="mt-3 flex items-center gap-2 border-t border-rule pt-3">
-              <EntryMark
-                logoURL={state.finalEntrant.logoURL}
-                label={state.finalEntrant.teamName}
-                size="xs"
-              />
-              <span className="min-w-0">
-                <span className="block truncate text-[0.8125rem] font-medium leading-tight">
-                  {state.finalEntrant.teamName}
-                </span>
-                <span className="meta text-ink-3">
-                  Last one out · W{state.finalEntrant.week}
-                </span>
-              </span>
-            </div>
-          ) : null}
-
-          <Link
-            href="/survivor"
-            className="meta mt-3 inline-flex items-center gap-1.5 border border-rule px-2 py-1.5 text-ink-2 transition-colors hover:border-ink hover:text-ink"
-          >
-            View pool
-            <span aria-hidden="true">→</span>
-          </Link>
         </div>
-
-        <div>
-          <p className="meta border-b border-rule px-3 py-1.5 text-ink-3">
-            Recent knockouts
-          </p>
-          <ul className="grid sm:grid-cols-2">
-            {[...state.eliminations]
-              .reverse()
-              .slice(0, limit)
-              .map((elimination, index) => (
-                <li
-                  key={elimination.week}
-                  className={cn(
-                    "flex items-center gap-2.5 border-b border-rule-2 px-3 py-1.5",
-                    index % 2 === 1 && "sm:border-l sm:border-l-rule-2",
-                  )}
-                >
-                  <span className="num w-8 shrink-0 text-xs text-ink-3">
-                    W{String(elimination.week).padStart(2, "0")}
-                  </span>
-                  <EntryMark
-                    logoURL={elimination.logoURL}
-                    label={elimination.teamName}
-                    size="xs"
-                    className="opacity-60"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-ink-2">
-                    {elimination.teamName}
-                  </span>
-                  <span className="num shrink-0 text-[0.8125rem]">
-                    {elimination.score.toFixed(2)}
-                  </span>
-                </li>
-              ))}
-          </ul>
-        </div>
-      </div>
-    </Module>
+      ) : null}
+    </section>
   );
 }

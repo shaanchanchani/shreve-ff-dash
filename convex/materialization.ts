@@ -103,6 +103,11 @@ export const dashboard = internalMutation({
         .filter((reference) => reference.provider === "espn")
         .map((reference) => [reference.playerId, reference.externalPlayerId]),
     );
+    const sleeperPlayerIdByPlayerId = new Map(
+      playerProviderRefs
+        .filter((reference) => reference.provider === "sleeper")
+        .map((reference) => [reference.playerId, reference.externalPlayerId]),
+    );
     const memberByEntryId = new Map(
       memberships
         .filter(
@@ -262,7 +267,7 @@ export const dashboard = internalMutation({
         seasonHigh = weeklyWinner;
       }
 
-      const survivorCandidate = [...scoredParticipants]
+      const aliveCandidates = [...scoredParticipants]
         .filter(
           ({ entry, score }) => score > 0 && !eliminatedEntries.has(entry._id),
         )
@@ -270,7 +275,10 @@ export const dashboard = internalMutation({
           (left, right) =>
             left.score - right.score ||
             left.entry._id.localeCompare(right.entry._id),
-        )[0];
+        );
+      // Guard: once only 1 entrant remains alive in Survivor, do not eliminate the champion.
+      const survivorCandidate =
+        aliveCandidates.length > 1 ? aliveCandidates[0] : undefined;
       if (survivorCandidate) {
         eliminatedEntries.add(survivorCandidate.entry._id);
         survivorEliminations.push({
@@ -435,6 +443,17 @@ export const dashboard = internalMutation({
         .flatMap((lineup) => {
           const player = playerById.get(lineup.playerId);
           if (!player) return [];
+          const espnId = espnPlayerIdByPlayerId.get(player._id);
+          const sleeperId = sleeperPlayerIdByPlayerId.get(player._id);
+          const slotUpper = lineup.rosterSlot.toUpperCase();
+          const headshot = espnId
+            ? `https://a.espncdn.com/i/headshots/nfl/players/full/${espnId}.png`
+            : (slotUpper === "DEF" || slotUpper === "D/ST" || slotUpper === "DST") &&
+                player.nflTeam
+              ? `https://sleepercdn.com/images/team_logos/nfl/${player.nflTeam.toLowerCase()}.png`
+              : sleeperId
+                ? `https://sleepercdn.com/content/nfl/players/thumb/${sleeperId}.jpg`
+                : undefined;
           return [
             {
               playerId: player._id,
@@ -442,11 +461,7 @@ export const dashboard = internalMutation({
               position: lineup.rosterSlot,
               points: lineup.points,
               team: player.nflTeam ?? "",
-              ...(espnPlayerIdByPlayerId.get(player._id)
-                ? {
-                    headshot: `https://a.espncdn.com/i/headshots/nfl/players/full/${espnPlayerIdByPlayerId.get(player._id)}.png`,
-                  }
-                : {}),
+              ...(headshot ? { headshot } : {}),
             },
           ];
         });

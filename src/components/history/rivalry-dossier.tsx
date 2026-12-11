@@ -12,8 +12,7 @@ import { cn } from "@/lib/utils";
 const ALL_OPPONENTS = "__all__";
 
 /**
- * Two owners set against each other, with every meeting listed and labelled
- * regular season or playoffs. Owners are the identity — team names change.
+ * Head-to-head series lookup without nested mobile scroll traps.
  */
 export function RivalryDossier({
   owners,
@@ -40,6 +39,7 @@ export function RivalryDossier({
     () => roster[0]?.ownerKey ?? "",
   );
   const [opponent, setOpponent] = useState<string>(ALL_OPPONENTS);
+  const [showAllMeetings, setShowAllMeetings] = useState(false);
 
   const series = useMemo(
     () =>
@@ -58,22 +58,20 @@ export function RivalryDossier({
   const primaryOwner = owners.get(primary);
   const opponentOwner =
     opponent === ALL_OPPONENTS ? undefined : owners.get(opponent);
+  const meetings = series?.meetings ?? [];
+  const visibleMeetings = showAllMeetings ? meetings : meetings.slice(0, 12);
 
   return (
     <Module
       title="Head to head"
-      qualifier="Owner vs owner"
-      className={className}
-      status={
-        series ? (
-          <Tag variant="neutral">
-            {series.games} {series.games === 1 ? "meeting" : "meetings"}
-          </Tag>
-        ) : undefined
+      qualifier={
+        series
+          ? `${series.games} ${series.games === 1 ? "game" : "games"}`
+          : undefined
       }
-      note="Every meeting inside the current filters."
+      className={className}
     >
-      <div className="grid gap-3 border-b border-rule px-3 py-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 border-b border-rule px-2.5 py-2">
         <Selector
           id="rivalry-primary"
           label="Owner"
@@ -103,7 +101,7 @@ export function RivalryDossier({
 
       {series && series.games > 0 && primaryOwner ? (
         <>
-          <div className="grid divide-y divide-rule border-b border-rule sm:grid-cols-[1fr_auto_1fr] sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch divide-x divide-rule border-b border-rule">
             <Dossier
               owner={primaryOwner}
               logoSeason={logoSeason}
@@ -111,9 +109,9 @@ export function RivalryDossier({
               average={series.pointsFor / series.games}
               align="left"
             />
-            <div className="flex items-center justify-center px-3 py-2">
-              <span className="meta text-ink-3">versus</span>
-            </div>
+            <span className="meta flex items-center justify-center px-2 text-[8.5px] text-ink-3">
+              VS
+            </span>
             {opponentOwner ? (
               <Dossier
                 owner={opponentOwner}
@@ -123,91 +121,89 @@ export function RivalryDossier({
                 align="right"
               />
             ) : (
-              <div className="flex flex-col items-end justify-center gap-1 px-3 py-3 text-right">
-                <p className="text-[0.9375rem] font-medium">The field</p>
-                <p className="num text-[1.75rem] font-medium leading-none">
+              <div className="flex flex-col justify-center px-2.5 py-2 text-right">
+                <p className="text-xs font-bold text-ink">The field</p>
+                <p className="num text-base font-bold leading-tight">
                   {(series.pointsAgainst / series.games).toFixed(1)}
                 </p>
-                <p className="meta text-ink-3">Points allowed per game</p>
+                <p className="meta text-[8px] text-ink-3">PA / GM</p>
               </div>
             )}
           </div>
 
-          <div className="max-h-[22rem] overflow-auto scroll-rail">
-            <table className="w-full border-collapse text-left">
-              <caption className="sr-only">
-                Every meeting between these two.
-              </caption>
-              <thead className="sticky top-0 bg-paper">
-                <tr className="border-b border-rule">
-                  <th scope="col" className="meta px-3 py-2 text-ink-3">
-                    Season
-                  </th>
-                  <th scope="col" className="meta px-2 py-2 text-ink-3">
-                    Opponent
-                  </th>
-                  <th
-                    scope="col"
-                    className="meta px-2 py-2 text-right text-ink-3"
-                  >
-                    Score
-                  </th>
-                  <th
-                    scope="col"
-                    className="meta px-3 py-2 text-right text-ink-3"
-                  >
-                    Result
-                  </th>
+          <table className="w-full table-fixed border-collapse text-left">
+            <thead>
+              <tr className="border-b border-rule">
+                <th className="meta w-[58px] py-1 pl-2.5 pr-1 text-[8px] text-ink-3 sm:w-[80px]">
+                  Wk
+                </th>
+                <th className="meta px-1.5 py-1 text-[8px] text-ink-3">Opp</th>
+                <th className="meta w-[92px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[116px]">
+                  Score
+                </th>
+                <th className="meta w-[38px] py-1 pl-1 pr-2.5 text-right text-[8px] text-ink-3 sm:w-[52px]">
+                  Res
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleMeetings.map((meeting) => (
+                <tr
+                  key={meeting.id}
+                  className="border-b border-rule-2 last:border-b-0 hover:bg-paper-2"
+                >
+                  <td className="num whitespace-nowrap py-1.5 pl-2.5 pr-1 text-[10.5px] text-ink-3">
+                    {String(meeting.seasonId).slice(-2)}·W{meeting.week}
+                    {meeting.postseason ? (
+                      <span className="ml-1 text-[8.5px] font-bold text-signal-ink">
+                        PO
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="min-w-0 truncate px-1.5 py-1.5 text-[12px] font-medium">
+                    {meeting.opponentName}
+                  </td>
+                  <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[11.5px]">
+                    <span className="font-bold">
+                      {meeting.forScore.toFixed(1)}
+                    </span>
+                    <span className="text-ink-3">–</span>
+                    <span className="text-ink-2">
+                      {meeting.againstScore.toFixed(1)}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap py-1.5 pl-1 pr-2.5 text-right">
+                    <Tag
+                      variant={
+                        meeting.tied
+                          ? "neutral"
+                          : meeting.won
+                            ? "settled"
+                            : "alert"
+                      }
+                    >
+                      {meeting.tied ? "T" : meeting.won ? "W" : "L"}
+                    </Tag>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {series.meetings.map((meeting) => (
-                  <tr
-                    key={meeting.id}
-                    className="border-b border-rule-2 last:border-b-0 hover:bg-paper-2"
-                  >
-                    <td className="num px-3 py-2 text-xs text-ink-3">
-                      {meeting.seasonId} · W
-                      {String(meeting.week).padStart(2, "0")}
-                      {meeting.postseason ? (
-                        <span className="meta ml-1.5 text-signal-ink">
-                          Playoff
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="cell-tight truncate px-2 py-2 text-[0.8125rem]">
-                      {meeting.opponentName}
-                    </td>
-                    <td className="num px-2 py-2 text-right text-[0.8125rem]">
-                      <span className="font-medium">
-                        {meeting.forScore.toFixed(1)}
-                      </span>
-                      <span className="text-ink-3"> — </span>
-                      <span className="text-ink-2">
-                        {meeting.againstScore.toFixed(1)}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <Tag
-                        variant={
-                          meeting.tied
-                            ? "neutral"
-                            : meeting.won
-                              ? "settled"
-                              : "alert"
-                        }
-                      >
-                        {meeting.tied ? "Tie" : meeting.won ? "Win" : "Loss"}
-                      </Tag>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
+
+          {meetings.length > 12 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllMeetings((prev) => !prev)}
+              className="meta w-full cursor-pointer border-t border-rule px-3 py-2 text-center font-bold text-ink-2 hover:bg-paper-2 hover:text-ink"
+            >
+              {showAllMeetings
+                ? "Show fewer"
+                : `Show all ${meetings.length} meetings`}
+            </button>
+          ) : null}
         </>
       ) : (
-        <p className="px-3 py-8 text-center text-sm text-ink-2">
+        <p className="px-3 py-6 text-center text-xs text-ink-2">
           These two have not played inside the current filters.
         </p>
       )}
@@ -231,30 +227,27 @@ function Dossier({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 px-3 py-3",
+        "flex flex-col justify-center gap-1 px-2.5 py-2",
         align === "right" && "items-end text-right",
       )}
     >
       <div
         className={cn(
-          "flex items-center gap-2",
+          "flex items-center gap-1.5",
           align === "right" && "flex-row-reverse",
         )}
       >
         <EntryMark
           logoURL={selectLogo(owner, logoSeason)}
           label={owner.ownerName}
-          size="sm"
+          size="xs"
         />
-        <div className={cn(align === "right" && "text-right")}>
-          <p className="text-[0.9375rem] font-medium leading-tight">
-            {owner.ownerName}
-          </p>
-          <p className="meta text-ink-3">{owner.latestTeamName}</p>
-        </div>
+        <span className="truncate text-xs font-bold leading-tight">
+          {owner.ownerName}
+        </span>
       </div>
-      <p className="num text-[2rem] font-medium leading-none">{record}</p>
-      <p className="meta text-ink-3">{average.toFixed(1)} points per game</p>
+      <p className="num text-base font-bold leading-none">{record}</p>
+      <p className="meta text-[8px] text-ink-3">{average.toFixed(1)} PPG</p>
     </div>
   );
 }
@@ -274,33 +267,25 @@ function Selector({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="meta block text-ink-3">
+      <label htmlFor={id} className="meta block text-[8px] text-ink-3">
         {label}
       </label>
-      <div className="relative mt-1">
-        <select
-          id={id}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="w-full appearance-none border border-ink bg-paper px-2.5 py-2 pr-8 text-[0.8125rem] text-ink"
-        >
-          {options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-            >
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-3"
-        >
-          ▾
-        </span>
-      </div>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-0.5 h-8 w-full border border-ink bg-paper px-2 text-xs font-medium text-ink"
+      >
+        {options.map((option) => (
+          <option
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
+          >
+            {option.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

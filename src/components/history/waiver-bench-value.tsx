@@ -80,7 +80,11 @@ export function WaiverBenchValue({ matchups, owners }: {
                 onClick={() => setExpanded(open ? null : pickup.key)}
                 className="flex min-h-16 w-full items-center gap-2.5 px-3 py-3 text-left hover:bg-paper-2">
                 <span className="num w-5 shrink-0 text-xs text-ink-3">{index+1}</span>
-                <PlayerMark headshotURL={pickup.headshotURL} size={28}/>
+                <PlayerMark
+                  name={pickup.playerName}
+                  headshotURL={pickup.headshotURL}
+                  size={28}
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium leading-tight [overflow-wrap:anywhere]">{pickup.playerName}</span>
                   <span className="mt-1 block text-xs text-ink-2">{owners.get(pickup.ownerKey)?.ownerName ?? pickup.ownerName} · {pickup.season}</span>
