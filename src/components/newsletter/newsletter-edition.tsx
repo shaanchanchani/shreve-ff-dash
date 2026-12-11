@@ -7,7 +7,6 @@ import { Module } from "@/components/ui/module";
 import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
 import type { NewsletterIssue } from "@/data/newsletter-2026-w14";
-import { formatTeamGuideShareText } from "@/lib/newsletter-model";
 import { Week13Microscope } from "@/components/newsletter/week13-microscope";
 import { PlayoffOddsChart } from "@/components/newsletter/playoff-odds-chart";
 import { PlayoffMachine } from "@/components/newsletter/playoff-machine";
@@ -37,7 +36,6 @@ const JUMP_LINKS = [
 export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
   // Default to #7 bubble team (joeylovee) or #6 Oscar? Let's default to #7 Joey (most dramatic Week 14 path).
   const [selectedRosterId, setSelectedRosterId] = useState<number>(11);
-  const [copiedGuide, setCopiedGuide] = useState(false);
 
   const selectedTeam = useMemo(
     () =>
@@ -48,19 +46,6 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
 
   const handleSelectRoster = (rosterId: number) => {
     setSelectedRosterId(rosterId);
-    setCopiedGuide(false);
-  };
-
-  const handleCopyGuide = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        formatTeamGuideShareText(selectedTeam),
-      );
-      setCopiedGuide(true);
-      setTimeout(() => setCopiedGuide(false), 2000);
-    } catch {
-      setCopiedGuide(false);
-    }
   };
 
   return (
@@ -102,15 +87,6 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
           title="Pick Your Team — Week 14 Rooting & Bye Guide"
           qualifier="Syncs Across Every Chart Below"
           featured
-          status={
-            <button
-              type="button"
-              onClick={handleCopyGuide}
-              className="meta min-h-[28px] border border-signal-ink px-2 py-0.5 text-signal-ink hover:bg-signal hover:text-paper"
-            >
-              {copiedGuide ? "Copied!" : "Copy Guide"}
-            </button>
-          }
         >
           <div className="space-y-3 p-3">
             {/* Horizontal touch pill rail */}

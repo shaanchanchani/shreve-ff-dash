@@ -7,7 +7,6 @@ import { EntryMark } from "@/components/common/entry-mark";
 import type { NewsletterIssue } from "@/data/newsletter-2026-w14";
 import {
   PLAYOFF_MACHINE_PRESETS,
-  formatScenarioShareText,
   getDefaultPlayoffMachineInput,
   resolvePlayoffMachine,
   type PlayoffMachineInput,
@@ -32,7 +31,6 @@ export function PlayoffMachine({
     getDefaultPlayoffMachineInput,
   );
   const [activePresetId, setActivePresetId] = useState<string | null>("chalk");
-  const [copied, setCopied] = useState(false);
 
   const teamById = useMemo(
     () => new Map(issue.teams.map((t) => [t.rosterId, t])),
@@ -50,12 +48,10 @@ export function PlayoffMachine({
       medianWinners: [...preset.input.medianWinners],
     });
     setActivePresetId(preset.id);
-    setCopied(false);
   };
 
   const setH2H = (matchupId: string, winnerId: number) => {
     setActivePresetId(null);
-    setCopied(false);
     setInput((prev) => ({
       ...prev,
       h2hWinners: { ...prev.h2hWinners, [matchupId]: winnerId },
@@ -64,7 +60,6 @@ export function PlayoffMachine({
 
   const toggleMedian = (rosterId: number) => {
     setActivePresetId(null);
-    setCopied(false);
     setInput((prev) => {
       const exists = prev.medianWinners.includes(rosterId);
       const next = exists
@@ -72,20 +67,6 @@ export function PlayoffMachine({
         : [...prev.medianWinners, rosterId];
       return { ...prev, medianWinners: next };
     });
-  };
-
-  const handleCopy = async () => {
-    const label = PLAYOFF_MACHINE_PRESETS.find(
-      (p) => p.id === activePresetId,
-    )?.label;
-    const text = formatScenarioShareText(result, label);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
   };
 
   const medianSet = new Set(input.medianWinners);
@@ -238,17 +219,10 @@ export function PlayoffMachine({
           {/* Right: Projected Week 15 Bracket + Top 8 Table */}
           <div className="space-y-3 lg:col-span-5">
             <div className="border border-ink bg-paper p-3">
-              <div className="mb-2 flex items-center justify-between gap-2 border-b border-rule pb-1.5">
+              <div className="mb-2 border-b border-rule pb-1.5">
                 <p className="meta font-bold text-ink">
                   Projected Week 15 Bracket
                 </p>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="meta min-h-[30px] border border-signal-ink px-2 py-0.5 text-signal-ink hover:bg-signal hover:text-paper"
-                >
-                  {copied ? "Copied!" : "Copy Share"}
-                </button>
               </div>
 
               <div className="space-y-2 text-xs">
