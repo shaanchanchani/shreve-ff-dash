@@ -1,31 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Space_Grotesk, Syne } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { ConvexClientProvider } from "./convex-client-provider";
 import { SiteChrome } from "@/components/shell/site-chrome";
 
-/* Three intentional voices: Syne for sculptural wordmarks/records,
-   Space Grotesk for dense crisp UI labels, and JetBrains Mono for every
-   numeral and exposed coordinate. Next/font self-hosts with zero-CLS metrics. */
-const display = Syne({
+// Bundle the three variable fonts at install time for reproducible builds.
+const display = localFont({
+  src: "../../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
   variable: "--font-syne",
-  subsets: ["latin"],
-  weight: ["700", "800"],
+  weight: "400 800",
   display: "swap",
 });
 
-const sans = Space_Grotesk({
+const sans = localFont({
+  src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
   variable: "--font-space-grotesk",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "300 700",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const mono = localFont({
+  src: "../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "100 800",
   display: "swap",
 });
 
