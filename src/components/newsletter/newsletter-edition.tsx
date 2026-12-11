@@ -66,7 +66,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
       {/* Mobile Quick-Jump Anchor Strip */}
       <nav
         aria-label="Newsletter sections"
-        className="sticky top-[39px] z-30 -mx-4 border-y border-rule bg-paper/95 px-4 py-1.5 backdrop-blur-xs md:top-[49px] lg:mx-0 lg:px-2"
+        className="sticky top-[37px] z-30 -mx-2.5 border-y border-rule bg-paper/95 px-2.5 py-1.5 backdrop-blur-xs sm:top-[41px] sm:-mx-4 sm:px-4 lg:mx-0 lg:px-2"
       >
         <div className="flex gap-1.5 overflow-x-auto scroll-rail">
           {JUMP_LINKS.map((item) => (
@@ -271,14 +271,14 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
 
       {/* VIZ 4 & 5: BUMP CHART + DOMINANCE MATRIX */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <section id="trends" className="scroll-mt-24 lg:col-span-6">
+        <section id="trends" className="min-w-0 scroll-mt-24 lg:col-span-6">
           <SeasonBumpChart
             teams={issue.teams}
             selectedRosterId={selectedRosterId}
             onSelectRoster={handleSelectRoster}
           />
         </section>
-        <section id="luck" className="scroll-mt-24 lg:col-span-6">
+        <section id="luck" className="min-w-0 scroll-mt-24 lg:col-span-6">
           <DominanceMatrix
             teams={issue.teams}
             selectedRosterId={selectedRosterId}

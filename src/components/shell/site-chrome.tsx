@@ -211,7 +211,7 @@ function IconOnlyMobileDock({ pathname }: { pathname: string | null }) {
               "relative inline-flex h-9 w-10 items-center justify-center border transition-colors",
               active
                 ? "border-paper bg-paper text-ink"
-                : "border-transparent text-paper/65 hover:bg-white/10 hover:text-paper",
+                : "border-transparent text-paper/80 hover:bg-white/10 hover:text-paper",
             )}
           >
             {active ? <ScaffoldingNodes /> : null}
