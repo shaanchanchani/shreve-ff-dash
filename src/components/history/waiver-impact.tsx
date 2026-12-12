@@ -37,15 +37,17 @@ function PickupDetail({ pickup }: { pickup: PickupImpact }) {
         </div>
         <div>
           <dt className="meta text-[8px]">Per start</dt>
-          <dd className={cn("num text-sm font-bold", impactTone(pickup.impact))}>
+          <dd
+            className={cn("num text-sm font-bold", impactTone(pickup.impact))}
+          >
             {signed(pickup.impact / pickup.starts)}
           </dd>
         </div>
       </dl>
       <p className="leading-snug">
         Best W{pickup.bestStart.week}: {pickup.bestStart.score.toFixed(1)} −{" "}
-        {pickup.bestStart.benchmark.toFixed(1)} ({pickup.bestStart.replacementName}
-        ) ={" "}
+        {pickup.bestStart.benchmark.toFixed(1)} (
+        {pickup.bestStart.replacementName}) ={" "}
         <strong className="font-semibold text-ink">
           {signed(pickup.bestStart.impact)}
         </strong>
@@ -220,12 +222,16 @@ function StartedWaiverImpact({
                           size={26}
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold leading-tight">
+                          <span className="block [overflow-wrap:anywhere] text-xs font-bold leading-tight">
                             {pickup.playerName}
                           </span>
-                          <span className="num block truncate text-[9px] text-ink-2">
+                          <span className="num block [overflow-wrap:anywhere] text-[10px] text-ink-2">
                             {ownerName(pickup.ownerKey, pickup.ownerName)} ·{" "}
-                            {pickup.season} · {pickup.starts} starts
+                            {season === "all" && <>{pickup.season} · </>}
+                            <span className="whitespace-nowrap">
+                              {pickup.starts}{" "}
+                              {pickup.starts === 1 ? "start" : "starts"}
+                            </span>
                           </span>
                         </span>
                         <span
@@ -268,15 +274,18 @@ function StartedWaiverImpact({
                           {index + 1}
                         </span>
                         <EntryMark
-                          logoURL={selectLogo(owners.get(manager.ownerKey), season)}
+                          logoURL={selectLogo(
+                            owners.get(manager.ownerKey),
+                            season,
+                          )}
                           label={manager.ownerName}
                           size="xs"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold">
+                          <span className="block [overflow-wrap:anywhere] text-xs font-bold">
                             {ownerName(manager.ownerKey, manager.ownerName)}
                           </span>
-                          <span className="num block text-[9px] text-ink-2">
+                          <span className="num block text-[10px] text-ink-2">
                             {manager.starts} starts · {manager.bigStarts} big
                           </span>
                         </span>
@@ -310,7 +319,7 @@ function StartedWaiverImpact({
                                 key={pickup.key}
                                 className="flex items-center justify-between gap-2 py-1 text-[11px]"
                               >
-                                <span className="min-w-0 truncate">
+                                <span className="min-w-0 [overflow-wrap:anywhere]">
                                   {pickup.playerName} ({pickup.season})
                                 </span>
                                 <span

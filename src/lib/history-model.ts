@@ -3,7 +3,7 @@ import type {
   HistoricalMatchupTeam,
   SeasonDescriptor,
 } from "@/types/history";
-import { canonicalOwnerKey, type AggregatedOwner } from "@/lib/owner-utils";
+import { canonicalOwnerKey, type AggregatedOwner } from "./owner-utils.ts";
 
 /**
  * Derivations over the history snapshot. Everything here is computed from

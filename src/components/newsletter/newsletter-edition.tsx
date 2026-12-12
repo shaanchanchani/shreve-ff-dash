@@ -37,8 +37,28 @@ function currentSection() {
   );
 }
 
+function subscribeTeam(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
 export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
-  const [selectedRosterId, setSelectedRosterId] = useState<number>(11);
+  const storageKey = "shreve.team." + issue.seasonYear;
+  const savedTeam = useSyncExternalStore(
+    subscribeTeam,
+    () => {
+      try {
+        return Number(window.localStorage.getItem(storageKey));
+      } catch {
+        return 0;
+      }
+    },
+    () => 0,
+  );
+  const [inspected, inspect] = useState<number | null>(null);
+  const selectedRosterId =
+    inspected ??
+    (issue.teams.some((t) => t.rosterId === savedTeam) ? savedTeam : 11);
 
   const selectedTeam = useMemo(
     () =>
@@ -48,7 +68,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
   );
 
   const handleSelectRoster = (rosterId: number) => {
-    setSelectedRosterId(rosterId);
+    inspect(rosterId);
   };
 
   const section = useSyncExternalStore(
@@ -68,7 +88,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
       <header className="mb-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-white">
           <h2 className="text-[17px] font-bold">
-            Week {issue.weekNumber} playoff brief
+            W{issue.weekNumber} · Pregame
           </h2>
           <time className="num text-[11px] text-paper/75">
             {issue.publishDate}
@@ -94,7 +114,16 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
             aria-label="Team"
             className="h-11 w-full min-w-0 bg-paper-0 px-2 text-[13px] font-bold"
             value={selectedTeam.rosterId}
-            onChange={(event) => handleSelectRoster(Number(event.target.value))}
+            onChange={(event) => {
+              const id = Number(event.target.value);
+              handleSelectRoster(id);
+              // Only an explicit picker choice lasts beyond this visit.
+              try {
+                window.localStorage.setItem(storageKey, String(id));
+              } catch {
+                /* Storage is optional. */
+              }
+            }}
           >
             {issue.teams.map((team) => (
               <option key={team.rosterId} value={team.rosterId}>
@@ -253,8 +282,7 @@ export function NewsletterEdition({ issue }: { issue: NewsletterIssue }) {
         onSelectRoster={handleSelectRoster}
       />
 
-      <footer className="mt-3 flex items-center justify-between gap-2 text-xs text-paper">
-        <span>Week {issue.weekNumber} pregame edition</span>
+      <footer className="mt-3 flex items-center justify-end gap-2 text-xs text-paper">
         <a
           className="flex min-h-10 items-center font-bold text-butter"
           href={next.href}

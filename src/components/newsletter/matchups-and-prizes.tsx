@@ -38,128 +38,105 @@ export function MatchupsAndPrizes({
 
   return (
     <div className="space-y-4">
-      {/* WEEK 14 MATCHUP SLATE */}
       <section hidden={section !== "#matchups"}>
-        <Module
-          title="Matchups"
-          qualifier={`${issue.tnfKickoff} · Byes: ${issue.byeTeams.join(", ")}`}
-          featured
-          status={<Tag variant="alert">Bye alerts</Tag>}
-          note="Every matchup repeats Week 1."
-        >
-          <div className="space-y-3 p-3">
-            {/* Active Bye Lineup Alert Strip */}
-            <div className="border-2 border-danger-ink/70 bg-paper-2 p-2.5">
-              <p className="meta mb-1 font-bold text-danger-ink">
-                Lineup Check Before Kickoff ({issue.byeTeams.join(" & ")} on Bye)
-              </p>
-              <div className="space-y-1 text-xs text-ink">
-                {byeAlerts.map((t) => (
-                  <p key={t.rosterId}>
-                    <button
-                      type="button"
-                      onClick={() => onSelectRoster(t.rosterId)}
-                      className="font-semibold underline decoration-rule hover:text-signal-ink"
-                    >
-                      {t.teamName}
-                    </button>
-                    : {t.rootingGuide.lineupAlert?.replace("BYE ALERT: ", "")}
-                  </p>
-                ))}
-              </div>
-            </div>
-
-            {/* 7 Matchup Cards */}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {issue.week14Matchups.map((m) => {
-                const home = teamById.get(m.homeRosterId);
-                const away = teamById.get(m.awayRosterId);
-                if (!home || !away) return null;
-                const involvesSelected =
-                  home.rosterId === selectedRosterId ||
-                  away.rosterId === selectedRosterId;
-
-                return (
-                  <article
-                    key={m.id}
-                    className={cn(
-                      "flex flex-col justify-between border p-3",
-                      involvesSelected
-                        ? "border-signal-ink bg-paper-2/70"
-                        : "border-rule bg-paper",
-                    )}
-                  >
-                    <div>
-                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-rule-2 pb-1.5">
-                        <Tag
-                          variant={
-                            m.id === "M4" || m.id === "M6" ? "alert" : "open"
-                          }
+        <div className="space-y-2">
+          {issue.week14Matchups.map((m) => {
+            const home = teamById.get(m.homeRosterId),
+              away = teamById.get(m.awayRosterId);
+            if (!home || !away) return null;
+            const selected = [home, away].some(
+              (t) => t.rosterId === selectedRosterId,
+            );
+            return (
+              <details key={m.id} open={selected} className="group bg-paper-0">
+                <summary
+                  className={cn(
+                    "flex items-center gap-1.5 px-2 py-2.5 sm:px-3",
+                    selected ? "bg-iris" : "bg-paper-0",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                      <span className="meta font-bold">{m.tag}</span>
+                      <span className="text-[11px] text-ink-2">
+                        {m.allTimeH2H}
+                      </span>
+                    </span>
+                    <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+                      {[home, away].map((t, i) => (
+                        <span
+                          key={t.rosterId}
+                          className={cn(
+                            "flex min-w-0 items-center gap-1.5 text-xs font-bold",
+                            i && "col-start-3 flex-row-reverse text-right",
+                          )}
                         >
-                          {m.tag}
-                        </Tag>
-                        <span className="meta text-ink-3">{m.allTimeH2H}</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-                        {[home, away].map((tm) => (
-                          <button
-                            key={tm.rosterId}
-                            type="button"
-                            onClick={() => onSelectRoster(tm.rosterId)}
-                            className={cn(
-                              "flex min-h-[48px] items-center gap-2 border px-2 py-1.5 text-left transition-colors",
-                              tm.rosterId === selectedRosterId
-                                ? "border-signal-ink bg-signal/10"
-                                : "border-rule-2 bg-paper-2/40 hover:border-ink",
-                            )}
-                          >
-                            <EntryMark
-                              logoURL={tm.logoURL ?? undefined}
-                              label={tm.teamName}
-                              size="sm"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-ink">
-                                #{tm.seed} {tm.teamName}
-                              </p>
-                              <p className="num text-[0.6875rem] text-ink-2">
-                                {tm.wins}–{tm.losses} · {tm.pf.toFixed(1)}
-                              </p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-
-                      <p className="mt-2 text-xs leading-snug text-ink">
-                        {m.stakes}
-                      </p>
-                    </div>
-
-                    <div className="mt-2.5 space-y-1 border-t border-rule-2 pt-2 text-[0.6875rem] text-ink-2">
-                      <p>
-                        <span className="meta text-ink-3">Wk 1:</span>{" "}
-                        {m.week1Score}
-                      </p>
-                      {m.tnfPlayers.length > 0 ? (
-                        <p className="text-signal-ink">
-                          <span className="meta">Thursday</span>{" "}
-                          {m.tnfPlayers.join("; ")}
-                        </p>
-                      ) : null}
-                      {m.alertNotes.map((alert, i) => (
-                        <p key={i} className="font-medium text-danger-ink">
-                          ⚠ {alert}
-                        </p>
+                          <EntryMark
+                            size="xs"
+                            label={t.teamName}
+                            logoURL={t.logoURL ?? undefined}
+                          />
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
+                            <span className="num text-[10px]">#{t.seed} </span>
+                            {t.shortName}
+                            <span className="num block text-[10px] font-normal">
+                              {t.wins}–{t.losses}
+                            </span>
+                          </span>
+                        </span>
                       ))}
-                      {m.lineupNote ? <p>{m.lineupNote}</p> : null}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </Module>
+                      <span className="meta col-start-2 row-start-1 text-ink-2">
+                        vs
+                      </span>
+                    </span>
+                  </span>
+                </summary>
+                <div className="space-y-2 border-t border-rule px-3 py-2 text-xs leading-snug">
+                  <p className="font-bold">{m.stakes}</p>
+                  <p className="num text-[11px]">W1 · {m.week1Score}</p>
+                  {m.tnfPlayers.length > 0 && (
+                    <p>Thursday · {m.tnfPlayers.join(" · ")}</p>
+                  )}
+                  {m.alertNotes.map((a, i) => (
+                    <p key={i} className="font-medium text-danger-ink">
+                      {a}
+                    </p>
+                  ))}
+                  {m.lineupNote && <p>{m.lineupNote}</p>}
+                  <div className="flex flex-wrap gap-1">
+                    {[home, away].map((t) => (
+                      <button
+                        type="button"
+                        key={t.rosterId}
+                        className="min-h-10 bg-paper-2 px-2 text-xs font-semibold"
+                        onClick={() => {
+                          onSelectRoster(t.rosterId);
+                          window.location.hash = "#my-team";
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        {t.shortName}’s guide ↗
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </details>
+            );
+          })}
+          {byeAlerts.length > 0 && (
+            <details className="bg-paper-2 p-2">
+              <summary className="meta flex min-h-10 items-center justify-between font-bold">
+                Bye alerts · {issue.byeTeams.join(" / ")}
+              </summary>
+              {byeAlerts.map((t) => (
+                <p key={t.rosterId} className="py-1 text-xs">
+                  <strong>{t.teamName}</strong> ·{" "}
+                  {t.rootingGuide.lineupAlert?.replace("BYE ALERT: ", "")}
+                </p>
+              ))}
+            </details>
+          )}
+        </div>
       </section>
 
       {/* SIDE PRIZES, SURVIVOR, UNLUCKY & PAYOUTS */}
@@ -169,38 +146,12 @@ export function MatchupsAndPrizes({
       >
         {/* Survivor Finale + Season High */}
         <div className="space-y-4 lg:col-span-6">
-          <Module
-            title="Survivor"
-            featured
-            note="Thieneman Square went from Season High (181.02) in W12 to 72.82 in W13, handing Mike the Survivor crown despite Mike’s 97.52 loss."
-          >
-            <div className="space-y-3 p-3">
-              {survivorWinner ? (
-                <div className="flex items-center justify-between gap-3 border-2 border-positive-ink bg-positive/10 p-3">
-                  <div className="flex items-center gap-2.5">
-                    <EntryMark
-                      logoURL={survivorWinner.logoURL ?? undefined}
-                      label={survivorWinner.teamName}
-                      size="md"
-                    />
-                    <div>
-                      <p className="meta text-positive-ink">
-                        Winner
-                      </p>
-                      <p className="text-base font-bold text-ink">
-                        {survivorWinner.teamName}{" "}
-                        <span className="text-xs font-normal text-ink-2">
-                          ({survivorWinner.ownerName})
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                  <span className="num text-lg font-bold text-positive-ink">
-                    $10
-                  </span>
-                </div>
-              ) : null}
-
+          <details className="bg-paper-0">
+            <summary className="flex min-h-11 items-center gap-2 bg-iris px-3 text-xs font-bold">
+              <span className="meta">Survivor · $10</span>
+              <span className="ml-auto">{survivorWinner?.teamName} won</span>
+            </summary>
+            <div className="p-2">
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {[...issue.survivorEliminations].reverse().map((entry, idx) => (
                   <div
@@ -225,15 +176,15 @@ export function MatchupsAndPrizes({
                 ))}
               </div>
             </div>
-          </Module>
+          </details>
 
           {/* Season High + Past Champs + Trades */}
           <Module
             title="Season high"
             qualifier={`${issue.seasonHigh.holdPct}% Hold Odds`}
           >
-            <div className="space-y-3 p-3">
-              <div className="border border-gold bg-paper-2 p-3">
+            <div className="space-y-2 p-2">
+              <div className="px-1 py-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <div>
                     <p className="meta text-ink-3">Week 12</p>
@@ -245,13 +196,13 @@ export function MatchupsAndPrizes({
                     {issue.seasonHigh.score.toFixed(2)}
                   </p>
                 </div>
-                <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                <div className="mt-2 grid grid-cols-2 gap-1 text-xs">
                   {issue.seasonHigh.topPlayers.map((pl) => (
                     <div
                       key={pl.name}
                       className="flex items-center justify-between border border-rule bg-paper px-2 py-1"
                     >
-                      <span className="truncate text-ink">{pl.name}</span>
+                      <span className="min-w-0 text-ink">{pl.name}</span>
                       <span className="num font-medium text-ink-2">
                         {pl.points.toFixed(1)}
                       </span>
@@ -260,10 +211,10 @@ export function MatchupsAndPrizes({
                 </div>
               </div>
 
-              <div className="border-t border-rule pt-2.5">
-                <p className="meta mb-1.5 text-ink-3">
-                  Past Champions Watch (All 4 Sit in Top 6)
-                </p>
+              <details className="border-t border-rule">
+                <summary className="meta flex min-h-10 items-center justify-between font-bold">
+                  Past champions
+                </summary>
                 <div className="grid grid-cols-2 gap-1.5 text-xs">
                   {[
                     { yr: 2022, name: "Rohan", seed: "#2" },
@@ -282,12 +233,11 @@ export function MatchupsAndPrizes({
                     </div>
                   ))}
                 </div>
-              </div>
-
-              <div className="border-t border-rule pt-2.5">
-                <p className="meta mb-1.5 text-ink-3">
-                  2026 Completed Trades ({issue.trades.length} All Season)
-                </p>
+              </details>
+              <details className="border-t border-rule">
+                <summary className="meta flex min-h-10 items-center justify-between font-bold">
+                  {issue.trades.length} trades
+                </summary>
                 <ul className="space-y-1 text-xs text-ink-2">
                   {issue.trades.map((tr, i) => (
                     <li key={i}>
@@ -298,7 +248,7 @@ export function MatchupsAndPrizes({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </details>
             </div>
           </Module>
         </div>
@@ -357,10 +307,8 @@ export function MatchupsAndPrizes({
                         ? "Current PA Leader"
                         : `-${entry.gapFromLeader.toFixed(2)} behind leader`}{" "}
                       · Faces{" "}
-                      <strong>
-                        {entry.week14Opponent?.teamName ?? "—"}
-                      </strong>{" "}
-                      ({entry.opponentAvg.toFixed(1)} avg)
+                      <strong>{entry.week14Opponent?.teamName ?? "—"}</strong> (
+                      {entry.opponentAvg.toFixed(1)} avg)
                     </p>
                   </button>
                 );
@@ -370,7 +318,6 @@ export function MatchupsAndPrizes({
 
           <Module
             title="Winnings"
-            qualifier={`$${issue.payoutSummary.decidedTotal} / $${issue.payoutSummary.trackedTotal} Tracked`}
             status={
               <Tag variant="money">
                 ${issue.payoutSummary.expectedDues} Expected Dues
@@ -378,26 +325,32 @@ export function MatchupsAndPrizes({
             }
             note={`$${issue.payoutSummary.pendingAllocation} of expected dues remains unallocated. Longest touchdowns count through Week 17.`}
           >
-            <div className="divide-y divide-rule-2">
-              {issue.payoutSummary.settledRows.map((row) => (
-                <div
-                  key={row.rosterId}
-                  className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
-                >
-                  <div className="min-w-0">
-                    <span className="font-semibold text-ink">
-                      {row.teamName}
-                    </span>{" "}
-                    <span className="text-ink-3">
-                      · {row.items.join(", ")}
+            <details>
+              <summary className="flex min-h-11 items-center justify-between px-3 text-xs font-bold">
+                ${issue.payoutSummary.decidedTotal} won · $
+                {issue.payoutSummary.trackedTotal} tracked
+              </summary>
+              <div className="divide-y divide-rule-2">
+                {issue.payoutSummary.settledRows.map((row) => (
+                  <div
+                    key={row.rosterId}
+                    className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold text-ink">
+                        {row.teamName}
+                      </span>{" "}
+                      <span className="text-ink-3">
+                        · {row.items.join(", ")}
+                      </span>
+                    </div>
+                    <span className="num shrink-0 font-bold text-positive-ink">
+                      ${row.decidedAmount}
                     </span>
                   </div>
-                  <span className="num shrink-0 font-bold text-positive-ink">
-                    ${row.decidedAmount}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </details>
           </Module>
         </div>
       </section>

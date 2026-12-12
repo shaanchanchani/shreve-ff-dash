@@ -229,30 +229,23 @@ export function Records({
         </section>
       )}
       <div className="divide-y divide-rule bg-paper-0">
-        <Link href="/survivor" className={strip}>
-          <span className={label}>Survivor · ${SURVIVOR_PAYOUT}</span>
-          <strong className="ml-auto">
-            {survivor.alive.length === 1
-              ? `${survivor.alive[0]} won`
-              : survivor.poolExhausted
-                ? "Under review"
-                : `${survivor.alive.length} left`}
-          </strong>{" "}
-          ↗
-        </Link>
-        {latest && (
-          <Link href="/weekly" className={strip}>
-            <span className={label}>W{latest.week} high</span>
-            <strong className="ml-auto">{latest.teamName}</strong>
-            <span className="num text-xs">{latest.score.toFixed(2)}</span> ↗
-          </Link>
-        )}
         <details>
-          <summary className={strip}>
+          <summary className="flex min-h-12 items-center gap-1.5 px-2.5 py-1 hover:bg-paper-2">
             <span className={label}>Longest TDs</span>
-            <span className="num ml-auto text-[11px] font-semibold">
+            <span className="num ml-auto flex gap-2 text-center text-[11px] font-bold sm:gap-5">
               {cards.length
-                ? cards.map((c) => c.data.yards + "y").join(" / ")
+                ? cards.map((c) => (
+                    <span key={c.key}>
+                      <span className="block text-[9px] font-medium uppercase text-ink-2">
+                        {c.label === "Receiving"
+                          ? "Rec"
+                          : c.label === "Rushing"
+                            ? "Rush"
+                            : "Pass"}
+                      </span>
+                      {c.data.yards}y
+                    </span>
+                  ))
                 : loading
                   ? "…"
                   : "Pending"}
@@ -295,6 +288,24 @@ export function Records({
             ))}
           </div>
         </details>
+        <Link href="/survivor" className={strip}>
+          <span className={label}>Survivor · ${SURVIVOR_PAYOUT}</span>
+          <strong className="ml-auto">
+            {survivor.alive.length === 1
+              ? `${survivor.alive[0]} won`
+              : survivor.poolExhausted
+                ? "Under review"
+                : `${survivor.alive.length} left`}
+          </strong>{" "}
+          ↗
+        </Link>
+        {latest && (
+          <Link href="/weekly" className={strip}>
+            <span className={label}>W{latest.week} high</span>
+            <strong className="ml-auto">{latest.teamName}</strong>
+            <span className="num text-xs">{latest.score.toFixed(2)}</span> ↗
+          </Link>
+        )}
       </div>
     </>
   );

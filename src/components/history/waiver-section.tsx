@@ -9,8 +9,7 @@ import { filterByScope, type Scope } from "@/lib/history-model";
 import type { AggregatedOwner } from "@/lib/owner-utils";
 
 /**
- * Waiver analysis is the only part of the archive that needs lineup detail, so
- * it owns the expensive read instead of the whole page paying for it. The rest
+ * Waiver analysis needs lineup detail, so it owns the full read. The rest
  * of the page renders from the ~325KB summary; this fetches the full snapshot
  * only when its section approaches the viewport, including after a mobile view
  * change. A hidden Waivers panel never pays for the full lineup read.

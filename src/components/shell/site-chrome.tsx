@@ -61,7 +61,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 key={item.href}
                 href={item.href}
                 aria-current={section === item ? "page" : undefined}
-                className="meta px-3 py-2.5 font-bold hover:text-white"
+                className={cn(
+                  "meta px-3 py-2.5 font-bold",
+                  section !== item && "hover:text-white",
+                )}
               >
                 {item.label}
               </Link>

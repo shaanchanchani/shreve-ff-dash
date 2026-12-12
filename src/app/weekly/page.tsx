@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { usePrizeDashboard } from "@/hooks/use-prize-dashboard";
-import { Module } from "@/components/ui/module";
 import { Notice } from "@/components/ui/notice";
 import {
   WeeklyLogTable,
@@ -16,6 +15,7 @@ import { cn } from "@/lib/utils";
 
 export default function WeeklyFieldReportPage() {
   const { prizeData, error, isLoadingPrize } = usePrizeDashboard();
+  const [logOpen, setLogOpen] = useState(false);
 
   if (error) {
     return (
@@ -27,13 +27,16 @@ export default function WeeklyFieldReportPage() {
 
   if (isLoadingPrize || !prizeData) {
     return (
-      <div className="grid gap-2.5 lg:grid-cols-12">
-        <ModuleSkeleton title="Weekly log" rows={8} className="lg:col-span-7" />
-        <ModuleSkeleton
-          title="Wins by team"
-          rows={6}
-          className="lg:col-span-5"
-        />
+      <div className="space-y-2.5">
+        <div className="h-44 animate-pulse bg-white/10" />
+        <div className="grid gap-2.5 lg:grid-cols-2">
+          <ModuleSkeleton title="Wins by team" rows={11} />
+          <ModuleSkeleton
+            title="Week by week"
+            rows={13}
+            className="hidden lg:block"
+          />
+        </div>
       </div>
     );
   }
@@ -44,18 +47,29 @@ export default function WeeklyFieldReportPage() {
       <OutputCurve winners={winners} />
 
       <div className="grid items-start gap-2.5 lg:grid-cols-12">
-        <Module
-          title="Weekly winners"
-          status={
-            <span className="num text-xs font-bold">${WEEKLY_PAYOUT} each</span>
-          }
-          featured
-          className="lg:col-span-7"
-        >
-          <WeeklyLogTable winners={winners} />
-        </Module>
-
-        <WeeklyWinnersRoll prizeData={prizeData} className="lg:col-span-5" />
+        <WeeklyWinnersRoll prizeData={prizeData} className="lg:col-span-6" />
+        <section className="bg-paper-0 lg:col-span-6">
+          <h2 className="meta bg-iris font-bold">
+            <button
+              type="button"
+              aria-expanded={logOpen}
+              aria-controls="weekly-log"
+              onClick={() => setLogOpen(!logOpen)}
+              className="flex min-h-11 w-full items-center justify-between gap-2 px-3 uppercase lg:hidden"
+            >
+              Week by week
+              <span className="num ml-auto text-xs">${WEEKLY_PAYOUT} each</span>
+              <span aria-hidden>{logOpen ? "−" : "+"}</span>
+            </button>
+            <span className="hidden min-h-10 items-center justify-between px-3 lg:flex">
+              Week by week
+              <span className="num text-xs">${WEEKLY_PAYOUT} each</span>
+            </span>
+          </h2>
+          <div id="weekly-log" className={cn(!logOpen && "hidden lg:block")}>
+            <WeeklyLogTable winners={winners} />
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -93,7 +107,7 @@ function OutputCurve({ winners }: { winners: WeeklyWinner[] }) {
           {active.score.toFixed(2)}
         </span>
       </div>
-      <div className="flex h-28 items-end gap-1 border-b border-ink sm:gap-1.5">
+      <div className="flex h-24 items-end border-b border-ink">
         {ordered.map((winner) => {
           const height =
             ((winner.score - floor) / Math.max(1, maxScore - floor)) * 100;
@@ -106,7 +120,7 @@ function OutputCurve({ winners }: { winners: WeeklyWinner[] }) {
               onClick={() => setSelectedWeek(winner.week)}
               aria-pressed={isActive}
               aria-label={`Week ${winner.week}: ${winner.teamName} ${winner.score.toFixed(2)}`}
-              className="group flex h-full flex-1 cursor-pointer flex-col justify-end"
+              className="group flex h-full flex-1 cursor-pointer flex-col justify-end px-0.5"
             >
               <span
                 className={cn(
@@ -123,7 +137,7 @@ function OutputCurve({ winners }: { winners: WeeklyWinner[] }) {
           );
         })}
       </div>
-      <div className="mt-1 flex gap-1 sm:gap-1.5" aria-hidden="true">
+      <div className="mt-1 flex" aria-hidden="true">
         {ordered.map((winner) => (
           <span
             key={winner.week}

@@ -12,6 +12,7 @@ function items(row: PayoutRow) {
 
 export function PrizeLeaders({ ledger }: { ledger: PayoutLedger }) {
   const [selected, select] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"open" | "won" | null>(null);
   const top = ledger.rows[0]?.decided ?? 0;
   const leaders = ledger.rows.filter((row) => top > 0 && row.decided === top);
   const count = ledger.openAwards.reduce((n, line) => n + line.count, 0);
@@ -64,45 +65,77 @@ export function PrizeLeaders({ ledger }: { ledger: PayoutLedger }) {
           footer={items(inspected)}
         />
       )}
-      <details className={styles.breakdown}>
-        <summary className="flex min-h-11 items-center gap-2 px-3 text-xs font-bold">
-          <span>${ledger.totalDecided} won</span>
-          <span className="ml-auto">
-            {count ? `${count} open · $${amount}` : "Prize breakdown"}
+      <div className={styles.breakdown}>
+        <div className="flex items-center text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setPanel(panel === "won" ? null : "won")}
+            aria-expanded={panel === "won"}
+            className="flex min-h-11 flex-1 items-center justify-between gap-1 px-3 hover:bg-white/20 lg:hidden"
+          >
+            ${ledger.totalDecided} won{" "}
+            <span aria-hidden>{panel === "won" ? "−" : "+"}</span>
+          </button>
+          <span className="hidden pl-3 lg:inline">
+            ${ledger.totalDecided} won
           </span>
-        </summary>
-        <div className="border-t border-ink/30 px-3 py-2 text-xs">
-          {ledger.openAwards.map((line) => (
-            <div className="flex justify-between py-1" key={line.label}>
-              <span>{line.label}</span>
-              <span className="num">
-                {line.count > 1 && `${line.count} × `}${line.amount}
-              </span>
-            </div>
-          ))}
-          <p className="mt-1 border-t border-ink/30 pt-2">
-            ${ledger.totalDefined} in tracked awards.
-            {ledger.dues &&
-              ` $${ledger.dues.expected} in expected dues. $${ledger.dues.allocationPending} unallocated.`}
-            {ledger.totalDefined > amount + ledger.totalDecided &&
-              " Some results are still unconfirmed."}
-          </p>
+          <button
+            type="button"
+            onClick={() => setPanel(panel === "open" ? null : "open")}
+            aria-expanded={panel === "open"}
+            className="flex min-h-11 flex-[1.35] items-center justify-between gap-1 border-l border-ink/30 px-3 hover:bg-white/20 lg:justify-end lg:gap-4 lg:border-0"
+          >
+            {count ? `${count} open · $${amount}` : "Prize breakdown"}{" "}
+            <span aria-hidden>{panel === "open" ? "−" : "+"}</span>
+          </button>
         </div>
-      </details>
+        {panel === "won" && (
+          <div className="font-sans lg:hidden">
+            <PayoutIndex ledger={ledger} compact />
+          </div>
+        )}
+        {panel === "open" && (
+          <div className="border-t border-ink/30 px-3 py-2 text-xs">
+            {ledger.openAwards.map((line) => (
+              <div className="flex justify-between py-1" key={line.label}>
+                <span>{line.label}</span>
+                <span className="num">
+                  {line.count > 1 && `${line.count} × `}${line.amount}
+                </span>
+              </div>
+            ))}
+            <p className="mt-1 border-t border-ink/30 pt-2">
+              ${ledger.totalDefined} in tracked awards.
+              {ledger.dues &&
+                ` $${ledger.dues.expected} in expected dues. $${ledger.dues.allocationPending} unallocated.`}
+              {ledger.totalDefined > amount + ledger.totalDecided &&
+                " Some results are still unconfirmed."}
+            </p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
 
-export function PayoutIndex({ ledger }: { ledger: PayoutLedger }) {
+export function PayoutIndex({
+  ledger,
+  compact = false,
+}: {
+  ledger: PayoutLedger;
+  compact?: boolean;
+}) {
   const [inspected, select] = useState<string | null>(null);
   return (
     <section className="min-w-0 bg-paper-0">
-      <div className="flex items-center justify-between bg-iris px-3 py-3">
-        <h2 className="display text-sm">Winnings</h2>
-        <span className="num text-xs font-bold">
-          ${ledger.totalDecided} / ${ledger.totalDefined}
-        </span>
-      </div>
+      {!compact && (
+        <div className="flex items-center justify-between bg-iris px-3 py-3">
+          <h2 className="display text-sm">Winnings</h2>
+          <span className="num text-xs font-bold">
+            ${ledger.totalDecided} / ${ledger.totalDefined}
+          </span>
+        </div>
+      )}
       <ol className="divide-y divide-rule-2">
         {ledger.rows.map((row) => {
           const open = inspected === row.teamName;
@@ -133,7 +166,7 @@ export function PayoutIndex({ ledger }: { ledger: PayoutLedger }) {
                   ))}
                 </span>
                 <span className="num min-w-10 text-right text-sm font-bold">
-                  ${row.decided}
+                  {row.decided ? `$${row.decided}` : "—"}
                 </span>
               </button>
               {open && (

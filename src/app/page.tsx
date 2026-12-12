@@ -65,7 +65,9 @@ export default function PrizeBoard() {
           <Matchups week={prizeData.liveWeek} />
           <Ticket />
         </div>
-        <PayoutIndex ledger={ledger} />
+        <div className="hidden lg:block">
+          <PayoutIndex ledger={ledger} />
+        </div>
       </div>
     </div>
   );

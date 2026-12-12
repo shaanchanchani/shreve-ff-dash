@@ -10,14 +10,14 @@ import { EntryMark } from "@/components/common/entry-mark";
 import { ReceiptDrawer } from "@/components/common/receipt-drawer";
 import { ModuleSkeleton } from "@/components/dashboard/skeletons";
 import { CHAMPION_LORE } from "@/data/league-lore";
-import { aggregateOwners } from "@/lib/owner-utils";
+import { OwnerSeasons } from "./owner-seasons";
+import { aggregateOwners, canonicalOwnerKey } from "@/lib/owner-utils";
 import {
   buildLedger,
   buildRecordBook,
   buildVolumes,
   derivePostseasonStart,
   filterByScope,
-  selectLogo,
   type Scope,
 } from "@/lib/history-model";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,6 @@ export function Archive() {
   const [scope, setScope] = useState<Scope>("all");
   const [subView, setSubView] = useState<HistorySubView>("archive");
   const [inspectedOwner, setInspectedOwner] = useState<string | null>(null);
-  const [inspectedChamp, setInspectedChamp] = useState<string | null>(null);
   const [recordsOpen, setRecordsOpen] = useState(false);
 
   const postseasonStarts = useMemo(
@@ -106,177 +105,66 @@ export function Archive() {
   }
 
   const seasonIds = volumes.map((volume) => volume.seasonId);
-  const champAvatar = (ownerName: string) => {
-    for (const owner of owners.values()) {
-      if (owner.ownerName.toLowerCase() === ownerName.toLowerCase()) {
-        return selectLogo(owner, season);
-      }
-    }
-    return undefined;
-  };
-
+  const champions = CHAMPION_LORE.filter(
+    (c) => season === "all" || c.year === season,
+  );
+  const teamNames = new Map(
+    (data.seasons.find((s) => s.seasonId === season)?.teams ?? []).map((t) => [
+      canonicalOwnerKey(t.ownerKey, t.ownerName, t.teamName),
+      t.teamName,
+    ]),
+  );
   return (
     <div className="relative space-y-2.5">
-
-      {/* Single compact control bar: Season + Scope + 3 sub-view tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-iris px-2.5 py-2">
-        <div className="flex flex-wrap items-center gap-1">
-          <label htmlFor="hist-season" className="sr-only">
-            Season
-          </label>
-          <select
-            id="hist-season"
-            value={String(season)}
-            onChange={(e) =>
-              setSeason(e.target.value === "all" ? "all" : Number(e.target.value))
-            }
-            className="num h-9 border border-ink bg-paper px-1.5 text-[10px] font-bold text-ink"
-          >
-            <option value="all">All years</option>
-            {seasonIds.map((id) => (
-              <option key={id} value={String(id)}>
-                {id}
-              </option>
-            ))}
-          </select>
-
-          <div
-            role="group"
-            aria-label="Game scope"
-            className="inline-flex h-9 border border-ink bg-paper"
-          >
-            {(
-              [
-                ["all", "All"],
-                ["regular", "Regular"],
-                ["postseason", "Playoffs"],
-              ] as const
-            ).map(([val, lbl]) => (
-              <button
-                key={val}
-                type="button"
-                aria-pressed={scope === val}
-                onClick={() => setScope(val)}
-                className={cn(
-                  "num cursor-pointer px-2 text-[9px] font-bold border-l first:border-l-0 border-ink",
-                  scope === val
-                    ? "bg-obsidian text-paper"
-                    : "text-ink-2 hover:bg-paper-2",
-                )}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div
-          role="group"
-          aria-label="History view"
-          className="inline-flex h-9 border border-ink bg-paper"
+      <div className="grid grid-cols-[1fr_1.2fr_1fr] items-center gap-1.5 sm:grid-cols-[auto_auto_auto] sm:justify-start">
+        <select
+          aria-label="Season"
+          value={season}
+          onChange={(e) =>
+            setSeason(e.target.value === "all" ? "all" : Number(e.target.value))
+          }
+          className="h-11 min-w-0 bg-paper px-1 text-xs font-semibold"
         >
-          {(
-            [
-              ["archive", "Archive"],
-              ["h2h", "Head to head"],
-              ["waivers", "Waivers"],
-            ] as const
-          ).map(([val, lbl]) => (
-            <button
-              key={val}
-              type="button"
-              aria-pressed={subView === val}
-              onClick={() => setSubView(val)}
-              className={cn(
-                "num cursor-pointer px-2 text-[10px] font-bold border-l first:border-l-0 border-ink",
-                subView === val
-                  ? "bg-obsidian text-paper"
-                  : "text-ink-2 hover:bg-paper-2",
-              )}
-            >
-              {lbl}
-            </button>
+          <option value="all">All years</option>
+          {seasonIds.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
           ))}
-        </div>
+        </select>
+        <select
+          aria-label="Game scope"
+          value={scope}
+          onChange={(e) => setScope(e.target.value as Scope)}
+          className="h-11 min-w-0 bg-paper px-1 text-xs font-semibold"
+        >
+          <option value="all">All games</option>
+          <option value="regular">Regular</option>
+          <option value="postseason">Postseason</option>
+        </select>
+        <select
+          aria-label="History view"
+          value={subView}
+          onChange={(e) => setSubView(e.target.value as HistorySubView)}
+          className="h-11 min-w-0 bg-butter px-1 text-xs font-bold"
+        >
+          <option value="archive">Records</option>
+          <option value="h2h">H2H</option>
+          <option value="waivers">Waivers</option>
+        </select>
       </div>
-
       {subView === "archive" ? (
         <>
-          {/* 4-Era Fidelity Degradation Champion Cards */}
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {CHAMPION_LORE.map((champ) => {
-              const active = inspectedChamp === champ.ownerName;
-              const styleMap = {
-                pcb: "pcb-obsidian border border-ink",
-                halftone:
-                  "border border-ink bg-paper-0 shadow-[2px_2px_0_var(--color-danger-ink)]",
-                scanline: "scanlines border border-ink/50 bg-paper-2",
-                raw: "border-2 border-[#808080] bg-white font-serif",
-              }[champ.tier];
-
-              return (
-                <button
-                  key={champ.year}
-                  type="button"
-                  onClick={() =>
-                    setInspectedChamp(active ? null : champ.ownerName)
-                  }
-                  className={cn(
-                    "cursor-pointer p-2 text-left transition-transform hover:-translate-y-px",
-                    styleMap,
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "meta text-[8.5px]",
-                      champ.tier === "pcb"
-                        ? "pcb-muted text-[#e6c675]"
-                        : "text-ink-2",
-                    )}
-                  >
-                    {champ.year} champion
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5">
-                    <EntryMark
-                      logoURL={champAvatar(champ.ownerName)}
-                      label={champ.ownerName}
-                      size="xs"
-                    />
-                    <span
-                      className={cn(
-                        "min-w-0 text-[12px] font-bold",
-                        champ.tier === "pcb" ? "pcb-ink text-paper" : "text-ink",
-                      )}
-                    >
-                      {champ.ownerName}
-                    </span>
-                  </div>
-                    <div
-                      className={cn(
-                        "num mt-1 text-[10px]",
-                        champ.tier === "pcb"
-                          ? "pcb-muted text-paper/85"
-                          : "text-ink-2",
-                      )}
-                    >
-                      {champ.note}
-                    </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {inspectedChamp ? (
-            <ReceiptDrawer
-              teamOrOwner={inspectedChamp}
-              headerLabel={`CHAMPION RECEIPT // ${inspectedChamp.toUpperCase()}`}
-              className="border border-ink"
-            />
-          ) : null}
-
           {/* All-time Win % Table (shows PPG cleanly on mobile too) */}
           <Module
-            title={season === "all" ? "All-time record" : `${season} record`}
+            title="Head-to-head record"
+            status={
+              champions.length ? (
+                <span className="num bg-butter px-1 text-[11px] font-bold">
+                  Rings
+                </span>
+              ) : undefined
+            }
             featured
           >
             {ledger.length === 0 ? (
@@ -290,7 +178,9 @@ export function Archive() {
                     <th className="meta w-[28px] py-1 pl-2 pr-1 text-[8px] text-ink-3 sm:w-[36px]">
                       #
                     </th>
-                    <th className="meta px-1.5 py-1 text-[8px] text-ink-3">Owner</th>
+                    <th className="meta px-1.5 py-1 text-[8px] text-ink-3">
+                      Owner
+                    </th>
                     <th className="meta w-[48px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[64px]">
                       W-L
                     </th>
@@ -304,12 +194,17 @@ export function Archive() {
                 </thead>
                 <tbody>
                   {ledger.map((row, index) => {
-                    const open = inspectedOwner === row.ownerName;
+                    const open = inspectedOwner === row.ownerKey;
+                    const rings = champions
+                      .filter((c) => c.ownerName === row.ownerName)
+                      .map((c) => c.year);
+                    const alias =
+                      teamNames.get(row.ownerKey) ?? row.latestTeamName;
                     return (
                       <Fragment key={row.ownerKey}>
                         <tr
                           onClick={() =>
-                            setInspectedOwner(open ? null : row.ownerName)
+                            setInspectedOwner(open ? null : row.ownerKey)
                           }
                           className={cn(
                             "cursor-pointer border-b border-rule-2 last:border-b-0 hover:bg-paper-2",
@@ -321,7 +216,11 @@ export function Archive() {
                             {String(index + 1).padStart(2, "0")}
                           </td>
                           <td className="min-w-0 px-1.5 py-1.5">
-                            <button type="button" aria-expanded={open} className="flex min-h-7 w-full min-w-0 items-center text-left gap-1.5">
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              className="flex min-h-8 w-full min-w-0 items-center text-left gap-1.5"
+                            >
                               <EntryMark
                                 logoURL={row.logoURL}
                                 label={row.ownerName}
@@ -331,8 +230,32 @@ export function Archive() {
                                 <span className="block text-[12px] font-semibold leading-tight">
                                   {row.ownerName}
                                 </span>
-                                <span className="num block truncate text-[8.5px] text-ink-3">
-                                  {row.latestTeamName} · {row.seasonsParticipated}S
+                                <span className="mt-0.5 block text-[10px] leading-tight text-ink-2">
+                                  {rings.length > 0 && (
+                                    <span
+                                      className="num mr-1 inline-block bg-butter px-1 text-[11px] font-bold text-ink"
+                                      aria-label={`${rings.length} championship${rings.length === 1 ? "" : "s"}`}
+                                    >
+                                      <svg
+                                        aria-hidden="true"
+                                        viewBox="0 0 16 16"
+                                        width="13"
+                                        height="13"
+                                        className="mr-0.5 inline align-text-bottom"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.7"
+                                      >
+                                        <circle cx="8" cy="10" r="4.5" />
+                                        <path
+                                          d="M3 4 5 1h6l2 3-5 4z"
+                                          fill="currentColor"
+                                        />
+                                      </svg>
+                                      {rings.length}
+                                    </span>
+                                  )}
+                                  {alias}
                                 </span>
                               </span>
                             </button>
@@ -351,9 +274,14 @@ export function Archive() {
                         {open ? (
                           <tr>
                             <td colSpan={5} className="p-0">
-                              <ReceiptDrawer
-                                teamOrOwner={row.ownerName}
-                                footer={`${row.wins}-${row.losses} (${(row.winPct * 100).toFixed(1)}%) · ${row.pointsPerGame.toFixed(1)} PPG`}
+                              <OwnerSeasons
+                                key={`${row.ownerKey}-${season}-${scope}`}
+                                owner={row.ownerKey}
+                                name={row.ownerName}
+                                games={scopedMatchups}
+                                seasons={data.seasons}
+                                starts={postseasonStarts}
+                                rings={rings}
                               />
                             </td>
                           </tr>
@@ -366,6 +294,27 @@ export function Archive() {
             )}
           </Module>
 
+          {champions.length > 0 && (
+            <details className="pcb-obsidian border border-white/20 text-paper">
+              <summary className="meta flex min-h-11 items-center justify-between gap-1 px-3 font-bold">
+                <span>Champions</span>
+                <span className="num ml-auto text-xs text-butter">
+                  {champions.length === 1
+                    ? champions[0].ownerName
+                    : champions.at(-1)?.year + "–" + champions[0].year}
+                </span>
+              </summary>
+              {champions.map((c) => (
+                <details key={c.year} className="border-t border-white/20">
+                  <summary className="flex min-h-11 items-center gap-2 px-3 text-xs">
+                    <span className="num text-butter">{c.year}</span>
+                    <span className="mr-auto font-bold">{c.ownerName}</span>
+                  </summary>
+                  <ReceiptDrawer teamOrOwner={c.ownerName} />
+                </details>
+              ))}
+            </details>
+          )}
           {/* Collapsible Record Book */}
           <section className="module bg-paper-0">
             <button
@@ -376,7 +325,7 @@ export function Archive() {
             >
               <span className="meta font-bold text-ink">RECORD BOOK</span>
               <span className="num text-[9.5px] text-ink-2">
-                {records.length} RECORDS {recordsOpen ? "▾" : "▸"}
+                {records.length} {recordsOpen ? "−" : "+"}
               </span>
             </button>
             {recordsOpen ? (
@@ -386,7 +335,9 @@ export function Archive() {
                     key={record.id}
                     className="border-rule-2 px-2.5 py-2 sm:border-b sm:odd:border-r"
                   >
-                    <p className="meta text-[8.5px] text-ink-3">{record.label}</p>
+                    <p className="meta text-[8.5px] text-ink-3">
+                      {record.label}
+                    </p>
                     <p className="num mt-0.5 text-lg font-bold leading-tight text-ink">
                       {record.value}{" "}
                       {record.unit ? (
@@ -395,7 +346,7 @@ export function Archive() {
                         </span>
                       ) : null}
                     </p>
-                    <p className="truncate text-[11.5px] font-semibold">
+                    <p className="[overflow-wrap:anywhere] text-[11.5px] font-semibold">
                       {record.holder}
                     </p>
                     <p className="num text-[9px] text-ink-3">{record.detail}</p>
@@ -410,7 +361,13 @@ export function Archive() {
               Building the American dream
             </summary>
             <div className="grid items-center sm:grid-cols-2">
-              <img src="/lore/zach-american-dream-collage.png" width={480} height={270} alt="" className="w-full" />
+              <img
+                src="/lore/zach-american-dream-collage.png"
+                width={480}
+                height={270}
+                alt=""
+                className="w-full"
+              />
               <ReceiptDrawer teamOrOwner="Zach Noller" />
             </div>
           </details>

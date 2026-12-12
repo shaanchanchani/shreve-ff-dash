@@ -144,3 +144,33 @@ test("unlucky race and team scoring summary return accurate extrema", () => {
   assert.equal(summary.min, 72.82);
   assert.equal(summary.minWeek, 13);
 });
+
+test("a valid median count can still contradict the chosen matchup winner", () => {
+  const issue = NEWSLETTER_2026_W14;
+  for (const preset of PLAYOFF_MACHINE_PRESETS) {
+    assert.deepEqual(resolvePlayoffMachine(issue, preset.input).conflicts, []);
+  }
+  const chalk = PLAYOFF_MACHINE_PRESETS[0].input;
+  const target = issue.week14Matchups.find(
+    (m) =>
+      chalk.medianWinners.includes(m.homeRosterId) !==
+      chalk.medianWinners.includes(m.awayRosterId),
+  )!;
+  const loser =
+    target.homeRosterId === chalk.h2hWinners[target.id]
+      ? target.awayRosterId
+      : target.homeRosterId;
+  const impossible = resolvePlayoffMachine(issue, {
+    ...chalk,
+    h2hWinners: { ...chalk.h2hWinners, [target.id]: loser },
+  });
+  assert.equal(impossible.isValidMedianCount, true);
+  assert.deepEqual(impossible.conflicts, [target.id]);
+  assert.equal(
+    resolvePlayoffMachine(issue, {
+      ...chalk,
+      medianWinners: chalk.medianWinners.slice(1),
+    }).isValidMedianCount,
+    false,
+  );
+});

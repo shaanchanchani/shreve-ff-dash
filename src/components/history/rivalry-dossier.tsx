@@ -1,12 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { GameLineups } from "./lineups";
 import { Module } from "@/components/ui/module";
 import { Tag } from "@/components/ui/tag";
 import { EntryMark } from "@/components/common/entry-mark";
 import type { HistoricalMatchup } from "@/types/history";
 import type { AggregatedOwner } from "@/lib/owner-utils";
-import { buildSeries, selectLogo } from "@/lib/history-model";
+import {
+  buildSeries,
+  hasPlayed,
+  selectLogo,
+  teamKey,
+} from "@/lib/history-model";
 import { cn } from "@/lib/utils";
 
 const ALL_OPPONENTS = "__all__";
@@ -35,12 +41,19 @@ export function RivalryDossier({
     [owners],
   );
 
-  const [primary, setPrimary] = useState<string>(
-    () => roster[0]?.ownerKey ?? "",
-  );
+  const participants = new Set<string>();
+  for (const game of matchups) {
+    if (!hasPlayed(game)) continue;
+    participants.add(teamKey(game.home));
+    participants.add(teamKey(game.away));
+  }
+  const [chosen, setPrimary] = useState<string | null>(null);
+  const primary =
+    chosen ?? roster.find((o) => participants.has(o.ownerKey))?.ownerKey ?? "";
   const [opponent, setOpponent] = useState<string>(ALL_OPPONENTS);
   const [showAllMeetings, setShowAllMeetings] = useState(false);
 
+  const [opened, setOpened] = useState<string | null>(null);
   const series = useMemo(
     () =>
       primary
@@ -55,6 +68,15 @@ export function RivalryDossier({
     [owners, matchups, primary, opponent, postseasonStarts],
   );
 
+  if (!participants.size) {
+    return (
+      <Module title="Lineups" className={className}>
+        <p className="px-3 py-6 text-center text-xs text-ink-2">
+          No games played for this season and game type.
+        </p>
+      </Module>
+    );
+  }
   const primaryOwner = owners.get(primary);
   const opponentOwner =
     opponent === ALL_OPPONENTS ? undefined : owners.get(opponent);
@@ -63,11 +85,11 @@ export function RivalryDossier({
 
   return (
     <Module
-      title="Head to head"
-      qualifier={
-        series
-          ? `${series.games} ${series.games === 1 ? "game" : "games"}`
-          : undefined
+      title="Lineups"
+      status={
+        <span className="num text-[11px]">
+          {series?.games ?? 0} {series?.games === 1 ? "game" : "games"}
+        </span>
       }
       className={className}
     >
@@ -80,20 +102,25 @@ export function RivalryDossier({
           options={roster.map((owner) => ({
             value: owner.ownerKey,
             label: owner.ownerName,
-            disabled: owner.ownerKey === opponent,
+            disabled:
+              owner.ownerKey === opponent || !participants.has(owner.ownerKey),
           }))}
         />
         <Selector
           id="rivalry-opponent"
           label="Opponent"
           value={opponent}
-          onChange={setOpponent}
+          onChange={(value) => {
+            setPrimary(primary);
+            setOpponent(value);
+          }}
           options={[
             { value: ALL_OPPONENTS, label: "All opponents" },
             ...roster.map((owner) => ({
               value: owner.ownerKey,
               label: owner.ownerName,
-              disabled: owner.ownerKey === primary,
+              disabled:
+                owner.ownerKey === primary || !participants.has(owner.ownerKey),
             })),
           ]}
         />
@@ -138,7 +165,7 @@ export function RivalryDossier({
                   Wk
                 </th>
                 <th className="meta px-1.5 py-1 text-[8px] text-ink-3">Opp</th>
-                <th className="meta w-[100px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[116px]">
+                <th className="meta w-[102px] px-1 py-1 text-right text-[8px] text-ink-3 sm:w-[116px]">
                   Score
                 </th>
                 <th className="meta w-[38px] py-1 pl-1 pr-2.5 text-right text-[8px] text-ink-3 sm:w-[52px]">
@@ -148,44 +175,65 @@ export function RivalryDossier({
             </thead>
             <tbody>
               {visibleMeetings.map((meeting) => (
-                <tr
-                  key={meeting.id}
-                  className="border-b border-rule-2 last:border-b-0 hover:bg-paper-2"
-                >
-                  <td className="num whitespace-nowrap py-1.5 pl-2.5 pr-1 text-[10.5px] text-ink-3">
-                    {String(meeting.seasonId).slice(-2)}·W{meeting.week}
-                    {meeting.postseason ? (
-                      <span className="block text-[8.5px] font-bold text-signal-ink sm:ml-1 sm:inline">
-                        PO
+                <Fragment key={meeting.id}>
+                  <tr
+                    onClick={() =>
+                      setOpened(opened === meeting.id ? null : meeting.id)
+                    }
+                    className="cursor-pointer border-b border-rule-2 last:border-b-0 hover:bg-paper-2"
+                  >
+                    <td className="num whitespace-nowrap py-1.5 pl-2.5 pr-1 text-[10.5px] text-ink-3">
+                      {String(meeting.seasonId).slice(-2)}·W{meeting.week}
+                      {meeting.postseason ? (
+                        <span className="block text-[8.5px] font-bold text-signal-ink sm:ml-1 sm:inline">
+                          PO
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="min-w-0 [overflow-wrap:anywhere] px-1.5 py-1.5 text-[12px] font-medium">
+                      <button
+                        type="button"
+                        className="flex min-h-9 w-full items-center gap-1 text-left"
+                        aria-label={`${meeting.seasonId} week ${meeting.week} lineups against ${meeting.opponentName}`}
+                        aria-expanded={opened === meeting.id}
+                      >
+                        {meeting.opponentName}
+                        <span className="ml-auto">
+                          {opened === meeting.id ? "−" : "+"}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[10.5px] sm:text-[11.5px]">
+                      <span className="font-bold">
+                        {meeting.forScore.toFixed(2)}
                       </span>
-                    ) : null}
-                  </td>
-                  <td className="min-w-0 [overflow-wrap:anywhere] px-1.5 py-1.5 text-[12px] font-medium">
-                    {meeting.opponentName}
-                  </td>
-                  <td className="num whitespace-nowrap px-1 py-1.5 text-right text-[10.5px] sm:text-[11.5px]">
-                    <span className="font-bold">
-                      {meeting.forScore.toFixed(1)}
-                    </span>
-                    <span className="text-ink-3">–</span>
-                    <span className="text-ink-2">
-                      {meeting.againstScore.toFixed(1)}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap py-1.5 pl-1 pr-2.5 text-right">
-                    <Tag
-                      variant={
-                        meeting.tied
-                          ? "neutral"
-                          : meeting.won
-                            ? "settled"
-                            : "alert"
-                      }
-                    >
-                      {meeting.tied ? "T" : meeting.won ? "W" : "L"}
-                    </Tag>
-                  </td>
-                </tr>
+                      <span className="text-ink-3">–</span>
+                      <span className="text-ink-2">
+                        {meeting.againstScore.toFixed(2)}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap py-1.5 pl-1 pr-2.5 text-right">
+                      <Tag
+                        variant={
+                          meeting.tied
+                            ? "neutral"
+                            : meeting.won
+                              ? "settled"
+                              : "alert"
+                        }
+                      >
+                        {meeting.tied ? "T" : meeting.won ? "W" : "L"}
+                      </Tag>
+                    </td>
+                  </tr>
+                  {opened === meeting.id && (
+                    <tr>
+                      <td colSpan={4}>
+                        <GameLineups gameId={meeting.id} owner={primary} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -204,7 +252,9 @@ export function RivalryDossier({
         </>
       ) : (
         <p className="px-3 py-6 text-center text-xs text-ink-2">
-          These two have not played inside the current filters.
+          {opponent === ALL_OPPONENTS
+            ? "No games for this owner. Choose another owner or season."
+            : "No meetings in this selection. Try all years or another opponent."}
         </p>
       )}
     </Module>
@@ -274,7 +324,7 @@ function Selector({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-0.5 h-8 w-full border border-ink bg-paper px-2 text-xs font-medium text-ink"
+        className="mt-0.5 min-w-0 h-11 w-full border border-ink bg-paper px-2 text-xs font-medium text-ink"
       >
         {options.map((option) => (
           <option

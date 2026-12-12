@@ -4,9 +4,8 @@ import { Fragment, useState } from "react";
 import { EntryMark } from "@/components/common/entry-mark";
 import { ReceiptDrawer } from "@/components/common/receipt-drawer";
 import { Module } from "@/components/ui/module";
-import { Tag } from "@/components/ui/tag";
 import { WEEKLY_PAYOUT } from "@/lib/prize-calculations";
-import { weeklyWinCounts } from "@/lib/payout-model";
+import { scoredWeeks, weeklyWinCounts } from "@/lib/payout-model";
 import type { PrizeData, WeeklyWinner } from "@/types/prizes";
 import { cn } from "@/lib/utils";
 
@@ -111,7 +110,6 @@ export function WeeklyLogTable({
   );
 }
 
-/** Keeps Wins by team + visual bars visible on ALL viewports (fixes mobile hidden bug). */
 export function WeeklyWinnersRoll({
   prizeData,
   className,
@@ -120,51 +118,55 @@ export function WeeklyWinnersRoll({
   className?: string;
 }) {
   const counts = weeklyWinCounts(prizeData);
-  const most = counts[0]?.wins ?? 1;
-
+  const weeks = scoredWeeks(prizeData);
   return (
     <Module
       title="Wins by team"
-      qualifier={`${counts.length} winners`}
       className={className}
       status={
-        <Tag variant="neutral">
-          ${counts.reduce((s, r) => s + r.wins, 0) * WEEKLY_PAYOUT}
-        </Tag>
+        <span className="num text-xs font-bold">
+          ${weeks.length * WEEKLY_PAYOUT} won
+        </span>
       }
     >
       <ul className="divide-y divide-rule-2">
-        {counts.map((row) => (
-          <li
-            key={row.teamName}
-            className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-paper-2"
-          >
-            <EntryMark logoURL={row.logoURL} label={row.teamName} size="xs" />
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-[12px] font-medium">
-              {row.teamName}
-            </span>
-            <span
-              aria-hidden="true"
-              className="flex shrink-0 items-center gap-[2px]"
-            >
-              {Array.from({ length: row.wins }, (_, index) => (
-                <span key={index} className="h-3 w-1.5 bg-ink" />
-              ))}
-              {Array.from(
-                { length: Math.max(0, most - row.wins) },
-                (_, index) => (
-                  <span
-                    key={`empty-${index}`}
-                    className="h-3 w-1.5 bg-rule-2"
+        {counts.map((row) => {
+          const wins = weeks.filter((w) => w.teamName === row.teamName);
+          return (
+            <li key={row.teamName}>
+              <details>
+                <summary className="flex min-h-11 items-center gap-2 px-2.5 py-1 hover:bg-paper-2">
+                  <EntryMark
+                    logoURL={row.logoURL}
+                    label={row.teamName}
+                    size="xs"
                   />
-                ),
-              )}
-            </span>
-            <span className="num w-9 shrink-0 text-right text-[12px] font-bold">
-              ${row.wins * WEEKLY_PAYOUT}
-            </span>
-          </li>
-        ))}
+                  <span className="min-w-0 flex-1 text-[13px] font-semibold [overflow-wrap:anywhere]">
+                    {row.teamName}
+                  </span>
+                  <span className="num text-right text-xs text-ink-2">
+                    ×{row.wins}
+                  </span>
+                  <span className="num w-10 shrink-0 text-right text-sm font-bold">
+                    ${row.wins * WEEKLY_PAYOUT}
+                  </span>
+                </summary>
+                {wins.map((w) => (
+                  <div
+                    key={w.week}
+                    className="num flex justify-between bg-obsidian px-3 py-2 text-xs text-paper"
+                  >
+                    <span>Week {w.week}</span>
+                    <strong className="text-butter">
+                      {w.score.toFixed(2)}
+                    </strong>
+                  </div>
+                ))}
+                <ReceiptDrawer teamOrOwner={row.teamName} />
+              </details>
+            </li>
+          );
+        })}
       </ul>
     </Module>
   );

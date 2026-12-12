@@ -40,6 +40,7 @@ export interface PlayoffMachineResult {
   bracket: ProjectedBracket;
   medianCount: number;
   isValidMedianCount: boolean;
+  conflicts: string[];
 }
 
 export interface PlayoffPreset {
@@ -138,9 +139,17 @@ export const resolvePlayoffMachine = (
 ): PlayoffMachineResult => {
   const medianSet = new Set(input.medianWinners);
   const h2hWinnerSet = new Set<number>();
+  const conflicts: string[] = [];
 
   for (const matchup of issue.week14Matchups) {
     const winnerId = input.h2hWinners[matchup.id] ?? matchup.favoriteRosterId;
+    const pair = [matchup.homeRosterId, matchup.awayRosterId];
+    if (
+      !pair.includes(winnerId) ||
+      (!medianSet.has(winnerId) && pair.some((id) => medianSet.has(id)))
+    ) {
+      conflicts.push(matchup.id);
+    }
     h2hWinnerSet.add(winnerId);
   }
 
@@ -200,7 +209,10 @@ export const resolvePlayoffMachine = (
       eighthSeed: standings[7],
     },
     medianCount: medianSet.size,
-    isValidMedianCount: medianSet.size === 7,
+    isValidMedianCount:
+      medianSet.size === 7 &&
+      [...medianSet].every((id) => issue.teams.some((t) => t.rosterId === id)),
+    conflicts,
   };
 };
 
